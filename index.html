@@ -1,0 +1,5374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星穹牌桌 · 塔罗全集与牌阵</title>
+  <style>
+:root {
+  --bg-top: #141a30;
+  --bg-bottom: #070a12;
+  --surface: rgba(15, 19, 32, 0.86);
+  --surface-2: rgba(9, 13, 24, 0.72);
+  --border: rgba(223, 192, 130, 0.2);
+  --border-strong: rgba(223, 192, 130, 0.5);
+  --gold: #dfc082;
+  --gold-bright: #f5e2b8;
+  --gold-dim: #9c865b;
+  --card-top: #1b2441;
+  --card-bottom: #0d1222;
+  --ivory: #f2eee6;
+  --muted: #a6a197;
+  --subtle: #706d66;
+  --upright: #9fc7a4;
+  --reversed: #de9282;
+  --serif: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  --radius: 16px;
+}
+
+/* 五大牌组专属视觉主题 */
+body[data-deck="marseille"] {
+  --bg-top: #26141a;
+  --bg-bottom: #0c070a;
+  --card-top: #371923;
+  --card-bottom: #180c11;
+  --gold: #e1b87c;
+  --gold-bright: #f7deb3;
+}
+
+body[data-deck="thoth"] {
+  --bg-top: #0f2422;
+  --bg-bottom: #060d0d;
+  --card-top: #153431;
+  --card-bottom: #0a1918;
+  --gold: #d2c18a;
+  --gold-bright: #efe3b8;
+}
+
+body[data-deck="major"] {
+  --bg-top: #171625;
+  --bg-bottom: #05060a;
+  --card-top: #1e1d30;
+  --card-bottom: #0b0b14;
+  --gold: #e6c67e;
+  --gold-bright: #fae6b4;
+}
+
+body[data-deck="lenormand"] {
+  --bg-top: #201c16;
+  --bg-bottom: #090807;
+  --card-top: #2f281f;
+  --card-bottom: #16130f;
+  --gold: #dfb87e;
+  --gold-bright: #f5dab0;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: radial-gradient(circle at 50% 0%, var(--bg-top) 0%, var(--bg-bottom) 68%);
+  color: var(--ivory);
+  font-family: var(--sans);
+  line-height: 1.6;
+  transition: background 0.4s ease;
+  -webkit-font-smoothing: antialiased;
+}
+
+.starfield {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.55;
+}
+
+.app-shell {
+  position: relative;
+  z-index: 1;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 18px 20px 64px;
+}
+
+/* 极简顶栏 */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(10, 13, 22, 0.78);
+  backdrop-filter: blur(12px);
+  margin-bottom: 28px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+.brand-sigil {
+  color: var(--gold);
+  font-size: 15px;
+}
+
+.brand-title {
+  font-family: var(--serif);
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  color: var(--gold-bright);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+
+.step-item {
+  color: var(--subtle);
+  padding: 3px 8px;
+  border-radius: 999px;
+  transition: all 0.2s ease;
+}
+
+.step-item.done { color: var(--gold-dim); }
+
+.step-item.active {
+  color: var(--gold-bright);
+  background: rgba(223, 192, 130, 0.14);
+}
+
+.step-dot {
+  color: rgba(255, 255, 255, 0.16);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.icon-btn:hover {
+  color: var(--gold-bright);
+  border-color: var(--border-strong);
+  background: rgba(223, 192, 130, 0.08);
+}
+
+/* 舞台与面板 */
+.stage {
+  display: none;
+  animation: fadeUp 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stage.active { display: block; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ritual-question {
+  text-align: center;
+  margin: 0 auto 20px;
+  max-width: 720px;
+  font-family: var(--serif);
+  font-size: clamp(20px, 2.6vw, 26px);
+  font-weight: 500;
+  color: var(--ivory);
+  letter-spacing: 0.03em;
+}
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.42);
+  padding: 28px;
+}
+
+.hidden { display: none !important; }
+
+/* 按钮 */
+.btn-primary, .btn-secondary, .btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 24px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+  font-family: var(--sans);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--gold-bright) 0%, var(--gold) 100%);
+  color: #14110b;
+  box-shadow: 0 6px 22px rgba(223, 192, 130, 0.22);
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+.btn-primary:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-secondary {
+  background: rgba(223, 192, 130, 0.1);
+  border-color: var(--border-strong);
+  color: var(--gold-bright);
+}
+
+.btn-secondary:hover { background: rgba(223, 192, 130, 0.18); }
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--muted);
+}
+
+.btn-ghost:hover {
+  color: var(--ivory);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.text-link {
+  background: none;
+  border: none;
+  color: var(--gold);
+  font-size: 12.5px;
+  cursor: pointer;
+  padding: 2px 4px;
+  opacity: 0.85;
+}
+
+.text-link:hover { opacity: 1; text-decoration: underline; }
+
+.stage-footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 26px;
+}
+
+.stage-footer.dual {
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* STEP 1: 极致简洁配置台 */
+.setup-panel {
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.setup-block {
+  margin-bottom: 28px;
+}
+
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.block-label {
+  font-family: var(--serif);
+  font-size: 16px;
+  color: var(--gold-bright);
+  letter-spacing: 0.05em;
+}
+
+.pill-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill-tab {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pill-tab:hover { color: var(--ivory); border-color: var(--border-strong); }
+
+.pill-tab.active {
+  color: #14110b;
+  background: var(--gold);
+  border-color: var(--gold);
+  font-weight: 500;
+}
+
+.question-input, .choice-inputs input, .comp-search {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ivory);
+  padding: 13px 16px;
+  font-size: 15px;
+  font-family: var(--sans);
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.question-input:focus, .choice-inputs input:focus, .comp-search:focus {
+  border-color: var(--gold);
+}
+
+.question-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.q-pill {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(223, 192, 130, 0.18);
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+}
+
+.q-pill:hover, .q-pill.active {
+  color: var(--gold-bright);
+  border-color: var(--border-strong);
+  background: rgba(223, 192, 130, 0.1);
+}
+
+/* 5 大牌组按钮 */
+.deck-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+
+.deck-btn {
+  padding: 14px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ivory);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.deck-btn:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.deck-btn.selected {
+  border-color: var(--gold);
+  background: rgba(223, 192, 130, 0.14);
+  box-shadow: 0 0 0 1px rgba(223, 192, 130, 0.35);
+}
+
+.deck-btn-name {
+  font-family: var(--serif);
+  font-size: 15px;
+  color: var(--gold-bright);
+}
+
+.deck-btn-count {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* 极简牌阵卡片：只有名称 + 张数，无废话小字 */
+.spread-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 10px;
+}
+
+.spread-card {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ivory);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition: all 0.2s ease;
+}
+
+.spread-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.spread-card.selected {
+  border-color: var(--gold);
+  background: rgba(223, 192, 130, 0.14);
+  box-shadow: 0 0 0 1px rgba(223, 192, 130, 0.35);
+}
+
+.spread-name {
+  font-family: var(--serif);
+  font-size: 15px;
+  color: var(--ivory);
+}
+
+.spread-card.selected .spread-name { color: var(--gold-bright); }
+
+.spread-count {
+  font-size: 12px;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+.sub-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sub-box-label {
+  font-size: 13.5px;
+  color: var(--gold-bright);
+}
+
+.count-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.count-pill {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.count-pill.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #14110b;
+  font-weight: 600;
+}
+
+.choice-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.toggle-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  font-size: 13.5px;
+  color: var(--muted);
+  user-select: none;
+}
+
+.toggle-wrap input { display: none; }
+
+.toggle-track {
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  position: relative;
+  transition: background 0.2s ease;
+}
+
+.toggle-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ivory);
+  transition: transform 0.2s ease;
+}
+
+.toggle-wrap input:checked + .toggle-track { background: rgba(223, 192, 130, 0.72); }
+.toggle-wrap input:checked + .toggle-track::after { transform: translateX(16px); }
+
+/* 精美牌背（跟随牌组主题变色） */
+.tarot-back-pattern {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(223, 192, 130, 0.16) 0%, transparent 58%),
+    linear-gradient(160deg, var(--card-top) 0%, var(--card-bottom) 100%);
+  border: 1px solid rgba(223, 192, 130, 0.52);
+  box-shadow: inset 0 0 0 4px rgba(8, 10, 18, 0.88), inset 0 0 0 5px rgba(223, 192, 130, 0.26);
+  position: relative;
+  overflow: hidden;
+}
+
+.tarot-back-pattern::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 1px solid rgba(223, 192, 130, 0.25);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.tarot-back-pattern::after {
+  content: "✦";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(223, 192, 130, 0.58);
+  font-size: 20px;
+  pointer-events: none;
+}
+
+/* STEP 2: 洗牌 */
+.ritual-panel {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.shuffle-table {
+  position: relative;
+  height: 300px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.04) 0%, transparent 72%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+}
+
+.table-ring {
+  position: absolute;
+  width: 248px;
+  height: 248px;
+  border-radius: 50%;
+  border: 1px solid rgba(223, 192, 130, 0.16);
+  pointer-events: none;
+}
+
+.shuffle-deck {
+  position: relative;
+  width: 114px;
+  height: 180px;
+}
+
+.shuffle-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+}
+
+.ritual-counter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.counter-tag {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.counter-num {
+  font-family: var(--serif);
+  font-size: 17px;
+  color: var(--gold-bright);
+}
+
+/* STEP 3: 切牌 */
+.cut-score {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-family: var(--serif);
+  font-size: 22px;
+  color: var(--gold-bright);
+  margin-bottom: 18px;
+}
+
+.cut-sep { color: var(--subtle); font-size: 16px; }
+
+.cut-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 164px;
+  padding: 14px 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid rgba(223, 192, 130, 0.14);
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+}
+
+.cut-slice {
+  flex: 1;
+  max-width: 14px;
+  height: 114px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--card-top) 0%, var(--card-bottom) 100%);
+  border: 1px solid rgba(223, 192, 130, 0.34);
+  margin-left: -3px;
+  transition: transform 0.22s ease, margin 0.22s ease;
+}
+
+.cut-slice:first-child { margin-left: 0; }
+.cut-slice.left-half { transform: translateY(-4px); }
+.cut-slice.right-half { transform: translateY(4px); border-color: rgba(223, 192, 130, 0.58); }
+.cut-slice.cut-gap { margin-left: 24px; }
+
+.cut-slider-wrap { margin-top: 20px; }
+.cut-slider { width: 100%; accent-color: var(--gold); cursor: pointer; }
+
+/* STEP 4: 抽牌 */
+.draw-panel { padding: 24px; }
+
+.draw-slots {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.draw-slot {
+  min-width: 108px;
+  height: 126px;
+  border-radius: 12px;
+  border: 1.5px dashed rgba(223, 192, 130, 0.28);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  text-align: center;
+  transition: all 0.22s ease;
+}
+
+.draw-slot.next-target {
+  border-color: var(--gold);
+  background: rgba(223, 192, 130, 0.08);
+}
+
+.draw-slot.filled {
+  border-style: solid;
+  border-color: var(--gold);
+  cursor: pointer;
+  background: linear-gradient(160deg, var(--card-top) 0%, var(--card-bottom) 100%);
+}
+
+.draw-slot.filled:hover { transform: translateY(-2px); }
+
+.slot-name {
+  font-family: var(--serif);
+  font-size: 13.5px;
+  color: var(--ivory);
+}
+
+.slot-picked-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--gold-bright);
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(223, 192, 130, 0.16);
+}
+
+.river-shell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.river-arrow {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--gold-bright);
+  font-size: 18px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.river-arrow:hover { border-color: var(--gold); }
+
+.card-river-wrap {
+  flex: 1;
+  overflow-x: auto;
+  padding: 28px 14px 18px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid rgba(223, 192, 130, 0.14);
+  scrollbar-color: rgba(223, 192, 130, 0.32) transparent;
+}
+
+.card-river {
+  display: flex;
+  align-items: flex-end;
+  min-height: 144px;
+  width: max-content;
+  margin: 0 auto;
+  padding: 0 18px;
+}
+
+.river-card {
+  width: 78px;
+  height: 128px;
+  border-radius: 10px;
+  margin-left: -40px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 7px;
+}
+
+.river-card.loose { margin-left: -18px; }
+.river-card:first-child { margin-left: 0; }
+
+.river-card:hover:not(.picked) {
+  transform: translateY(-20px) scale(1.06);
+  z-index: 40;
+  border-color: var(--gold-bright);
+  box-shadow: 0 12px 28px rgba(223, 192, 130, 0.22);
+}
+
+.river-card.picked {
+  opacity: 0.15;
+  transform: translateY(-30px) scale(0.92);
+  pointer-events: none;
+}
+
+.river-card-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  color: rgba(223, 192, 130, 0.72);
+  background: rgba(7, 10, 18, 0.72);
+  padding: 1px 6px;
+  border-radius: 999px;
+  z-index: 2;
+}
+
+/* STEP 5: 3D 翻牌 */
+.flip-board {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 8px 0;
+}
+
+.flip-board.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 186px));
+  justify-content: center;
+  gap: 20px;
+}
+
+.flip-board.compact .flip-scene {
+  width: 162px;
+  height: 266px;
+}
+
+.flip-board.compact .card-emblem-svg {
+  width: 84px;
+  height: 96px;
+}
+
+.flip-board.compact .card-cn-name {
+  font-size: 15px;
+}
+
+.flip-slot-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.flip-pos-label {
+  font-size: 13px;
+  color: var(--gold);
+  margin-bottom: 10px;
+  text-align: center;
+}
+
+.flip-scene {
+  width: 196px;
+  height: 320px;
+  perspective: 1200px;
+  cursor: pointer;
+}
+
+.flip-card-inner {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flip-scene.flipped .flip-card-inner { transform: rotateY(180deg); }
+
+.flip-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 15px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-back {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.5);
+}
+
+.flip-scene:not(.flipped):hover .flip-back {
+  border-color: var(--gold-bright);
+  box-shadow: 0 18px 42px rgba(223, 192, 130, 0.22);
+}
+
+.flip-back-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--gold);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(7, 10, 18, 0.7);
+  z-index: 2;
+}
+
+.flip-front {
+  transform: rotateY(180deg);
+  background: linear-gradient(170deg, var(--card-top) 0%, var(--card-bottom) 100%);
+  border: 1px solid rgba(223, 192, 130, 0.62);
+  box-shadow: inset 0 0 0 5px rgba(8, 10, 18, 0.9), inset 0 0 0 6px rgba(223, 192, 130, 0.25), 0 16px 38px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 15px 14px;
+}
+
+.card-front-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-numeral {
+  font-family: var(--serif);
+  font-size: 12px;
+  color: var(--gold-bright);
+}
+
+.orient-pill {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.orient-pill.upright {
+  color: var(--upright);
+  background: rgba(159, 199, 164, 0.12);
+  border: 1px solid rgba(159, 199, 164, 0.32);
+}
+
+.orient-pill.reversed {
+  color: var(--reversed);
+  background: rgba(222, 146, 128, 0.14);
+  border: 1px solid rgba(222, 146, 128, 0.36);
+}
+
+.card-art-frame {
+  flex: 1;
+  margin: 10px 4px;
+  border-radius: 10px;
+  border: 1px solid rgba(223, 192, 130, 0.22);
+  background: radial-gradient(circle at 50% 45%, rgba(223, 192, 130, 0.11) 0%, transparent 74%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-art-frame.is-reversed .card-emblem-svg { transform: rotate(180deg); }
+
+.card-emblem-svg {
+  width: 112px;
+  height: 128px;
+  color: var(--gold-bright);
+}
+
+.card-cn-name {
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 17px;
+  color: var(--gold-bright);
+  letter-spacing: 0.06em;
+}
+
+/* STEP 6: 解读 */
+.trace-bar {
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  margin: -10px 0 22px;
+}
+
+.summary-callout {
+  padding: 22px 24px;
+  border-radius: 16px;
+  border: 1px solid var(--border-strong);
+  background: linear-gradient(135deg, rgba(223, 192, 130, 0.13) 0%, var(--surface) 100%);
+  margin-bottom: 20px;
+}
+
+.summary-text {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.7;
+  color: var(--ivory);
+}
+
+.section-heading {
+  margin: 0 0 14px;
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--gold-bright);
+}
+
+.combo-panel { margin-bottom: 20px; }
+
+.combo-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ivory);
+}
+
+.reading-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.reading-card-item {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(223, 192, 130, 0.14);
+}
+
+.rc-pos {
+  font-size: 12.5px;
+  color: var(--gold);
+}
+
+.rc-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.rc-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 19px;
+  color: var(--gold-bright);
+}
+
+.rc-mini-emblem {
+  width: 46px;
+  height: 54px;
+  border-radius: 8px;
+  border: 1px solid rgba(223, 192, 130, 0.28);
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.rc-mini-emblem svg { width: 34px; height: 40px; color: var(--gold); }
+.rc-mini-emblem.is-reversed svg { transform: rotate(180deg); }
+
+.rc-meaning {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ivory);
+  line-height: 1.72;
+}
+
+.rc-advice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(223, 192, 130, 0.07);
+  border-left: 2.5px solid var(--gold);
+  font-size: 13.5px;
+  color: #e7e1d4;
+}
+
+.synthesis-panel { margin-bottom: 24px; }
+
+.synthesis-grid {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 28px;
+}
+
+.element-bars { display: flex; flex-direction: column; gap: 10px; }
+
+.elem-row {
+  display: grid;
+  grid-template-columns: 58px 1fr 24px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.elem-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.elem-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold-dim), var(--gold-bright));
+}
+
+.arcana-note {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.synthesis-narrative {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--ivory);
+}
+
+.action-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  color: #e7e1d4;
+}
+
+.reading-actions {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+/* 模态弹窗（全集 & 占卜说明） */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 6, 12, 0.78);
+  backdrop-filter: blur(6px);
+}
+
+.modal-dialog {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  border: 1px solid var(--border-strong);
+  background: #0e1220;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+.modal-xl { max-width: 1020px; }
+.modal-lg { max-width: 820px; }
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--gold-bright);
+}
+
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.modal-close:hover { color: var(--ivory); border-color: var(--gold); }
+
+/* 全集图鉴 */
+.compendium-toolbar {
+  padding: 14px 24px;
+  border-bottom: 1px solid rgba(223, 192, 130, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.comp-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.comp-search {
+  max-width: 240px;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.compendium-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  overflow: hidden;
+}
+
+.comp-grid {
+  padding: 18px 24px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 12px;
+  align-content: start;
+}
+
+.comp-item {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 12px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.18s ease;
+}
+
+.comp-item:hover, .comp-item.active {
+  border-color: var(--gold);
+  background: rgba(223, 192, 130, 0.12);
+}
+
+.comp-item svg { width: 48px; height: 54px; color: var(--gold); }
+
+.comp-item-name {
+  font-family: var(--serif);
+  font-size: 13.5px;
+  color: var(--ivory);
+  text-align: center;
+}
+
+.comp-detail {
+  border-left: 1px solid var(--border);
+  padding: 20px 22px;
+  overflow-y: auto;
+  background: rgba(8, 11, 19, 0.65);
+}
+
+.cd-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.cd-svg {
+  width: 66px;
+  height: 76px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.cd-svg svg { width: 52px; height: 60px; color: var(--gold-bright); }
+
+.cd-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  color: var(--gold-bright);
+}
+
+.cd-meta {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.cd-section {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(223, 192, 130, 0.12);
+}
+
+.cd-label {
+  font-size: 12.5px;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+
+.cd-text {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  color: var(--ivory);
+  line-height: 1.65;
+}
+
+.cd-domain-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cd-domain-row {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.cd-domain-row strong { color: var(--gold-bright); font-weight: 500; }
+
+/* 占卜说明弹窗 */
+.guide-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 14px 24px;
+  border-bottom: 1px solid rgba(223, 192, 130, 0.12);
+}
+
+.guide-content {
+  padding: 20px 24px 28px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.guide-card {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-2);
+  padding: 16px 18px;
+}
+
+.guide-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.guide-card-title {
+  font-family: var(--serif);
+  font-size: 17px;
+  color: var(--gold-bright);
+}
+
+.guide-card-tag {
+  font-size: 12px;
+  color: var(--gold);
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(223, 192, 130, 0.12);
+}
+
+.guide-card p, .guide-card li {
+  margin: 4px 0;
+  font-size: 13.5px;
+  color: var(--ivory);
+  line-height: 1.68;
+}
+
+.guide-card .g-dim { color: var(--muted); }
+
+.guide-pos-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.guide-pos-tags span {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 3px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(223, 192, 130, 0.18);
+}
+
+.toast {
+  position: fixed;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%) translateY(14px);
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: rgba(18, 22, 36, 0.96);
+  border: 1px solid var(--gold);
+  color: var(--gold-bright);
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.24s ease;
+  z-index: 120;
+}
+
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 860px) {
+  .topbar { flex-wrap: wrap; border-radius: 18px; }
+  .stepper { order: 3; width: 100%; justify-content: center; padding-top: 6px; border-top: 1px solid rgba(223, 192, 130, 0.1); }
+  .deck-grid { grid-template-columns: repeat(2, 1fr); }
+  .synthesis-grid, .compendium-body { grid-template-columns: 1fr; }
+  .comp-detail { border-left: none; border-top: 1px solid var(--border); max-height: 46vh; }
+  .flip-board.grid3 { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+}
+
+@media (max-width: 560px) {
+  .app-shell { padding: 14px 12px 48px; }
+  .panel { padding: 18px 14px; }
+  .choice-inputs { grid-template-columns: 1fr; }
+  .flip-scene { width: 158px; height: 256px; }
+}
+
+  </style>
+</head>
+<body data-deck="waite">
+  <canvas id="starfield" class="starfield" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- 极简顶栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-sigil" aria-hidden="true">✦</span>
+        <span class="brand-title">星穹牌桌</span>
+      </div>
+
+      <nav class="stepper" aria-label="步骤">
+        <span class="step-item active" data-step="1">定问</span>
+        <span class="step-dot">·</span>
+        <span class="step-item" data-step="2">洗牌</span>
+        <span class="step-dot">·</span>
+        <span class="step-item" data-step="3">切牌</span>
+        <span class="step-dot">·</span>
+        <span class="step-item" data-step="4">抽牌</span>
+        <span class="step-dot">·</span>
+        <span class="step-item" data-step="5">翻牌</span>
+        <span class="step-dot">·</span>
+        <span class="step-item" data-step="6">解读</span>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="btn-open-compendium" class="icon-btn" type="button">全集</button>
+        <button id="btn-open-guide" class="icon-btn" type="button">说明</button>
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="切换音效">♪</button>
+        <button id="btn-restart-top" class="icon-btn" type="button">重开</button>
+      </div>
+    </header>
+
+    <main class="stage-container">
+      <!-- STEP 1: 定问 · 选牌组 · 选牌阵 -->
+      <section id="stage-1" class="stage active">
+        <div class="panel setup-panel">
+          <!-- 场景与问题 -->
+          <div class="setup-block">
+            <div class="block-head">
+              <span class="block-label">场景与问题</span>
+              <div id="scenario-tabs" class="pill-tabs"></div>
+            </div>
+            <input
+              id="question-input"
+              class="question-input"
+              type="text"
+              maxlength="120"
+              placeholder="输入你想问的具体问题，或从下方点选"
+            />
+            <div id="scenario-questions" class="question-pills"></div>
+          </div>
+
+          <!-- 5 大主流牌组 -->
+          <div class="setup-block">
+            <div class="block-head">
+              <span class="block-label">选择牌组</span>
+              <button id="btn-deck-info-inline" class="text-link" type="button">查看各牌组差异</button>
+            </div>
+            <div id="deck-selector" class="deck-grid"></div>
+          </div>
+
+          <!-- 15 种牌阵与自由组合 -->
+          <div class="setup-block">
+            <div class="block-head">
+              <span class="block-label">选择牌阵</span>
+              <div id="spread-filter-tabs" class="pill-tabs">
+                <button type="button" class="pill-tab active" data-filter="recommended">推荐</button>
+                <button type="button" class="pill-tab" data-filter="all">全部</button>
+                <button type="button" class="pill-tab" data-filter="short">1–3 张</button>
+                <button type="button" class="pill-tab" data-filter="mid">4–5 张</button>
+                <button type="button" class="pill-tab" data-filter="deep">7–10 张</button>
+              </div>
+            </div>
+            <div id="spread-grid" class="spread-grid"></div>
+
+            <!-- 自定义张数选择 -->
+            <div id="custom-count-bar" class="sub-box hidden">
+              <span class="sub-box-label">自由抽牌张数</span>
+              <div id="custom-count-btns" class="count-pills"></div>
+            </div>
+
+            <!-- 二选一方案输入 -->
+            <div id="choice-inputs" class="choice-inputs hidden">
+              <input id="option-a" type="text" maxlength="40" placeholder="方案 A（可选）" />
+              <input id="option-b" type="text" maxlength="40" placeholder="方案 B（可选）" />
+            </div>
+          </div>
+
+          <div class="stage-footer dual">
+            <label class="toggle-wrap">
+              <input type="checkbox" id="toggle-reversed" checked />
+              <span class="toggle-track"></span>
+              <span class="toggle-text">启用逆位</span>
+            </label>
+            <button id="btn-to-shuffle" class="btn-primary" type="button">
+              <span>开始洗牌</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 2: 亲手洗牌 -->
+      <section id="stage-2" class="stage">
+        <h2 id="shuffle-question-echo" class="ritual-question"></h2>
+        <div class="panel ritual-panel">
+          <div id="shuffle-table" class="shuffle-table" title="点击、长按或划动洗牌">
+            <div class="table-ring"></div>
+            <div id="shuffle-deck" class="shuffle-deck"></div>
+          </div>
+
+          <div class="ritual-counter">
+            <span id="shuffle-deck-badge" class="counter-tag"></span>
+            <span id="shuffle-count" class="counter-num">已洗 0 次</span>
+          </div>
+
+          <div class="stage-footer dual">
+            <button id="btn-do-shuffle" class="btn-secondary" type="button">✦ 搅动洗牌</button>
+            <button id="btn-to-cut" class="btn-primary" type="button" disabled>停手切牌 →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 3: 亲手切牌 -->
+      <section id="stage-3" class="stage">
+        <h2 class="ritual-question">选择切牌位置</h2>
+        <div class="panel ritual-panel">
+          <div class="cut-score">
+            <span id="cut-top-count">39</span>
+            <span class="cut-sep">|</span>
+            <span id="cut-bottom-count">39</span>
+          </div>
+
+          <div id="cut-ribbon" class="cut-ribbon" aria-label="点击切牌位置"></div>
+
+          <div class="cut-slider-wrap">
+            <input id="cut-slider" class="cut-slider" type="range" min="3" max="75" value="39" />
+          </div>
+
+          <div class="stage-footer dual">
+            <button id="btn-back-shuffle" class="btn-ghost" type="button">← 重洗</button>
+            <button id="btn-confirm-cut" class="btn-primary" type="button">切开并展牌 →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 4: 亲手抽牌 -->
+      <section id="stage-4" class="stage">
+        <h2 id="draw-title" class="ritual-question">挑出你的牌</h2>
+        <div class="panel draw-panel">
+          <div id="draw-slots" class="draw-slots"></div>
+
+          <div class="river-shell">
+            <button id="btn-scroll-left" class="river-arrow" type="button" aria-label="向左">‹</button>
+            <div id="card-river-wrap" class="card-river-wrap">
+              <div id="card-river" class="card-river"></div>
+            </div>
+            <button id="btn-scroll-right" class="river-arrow" type="button" aria-label="向右">›</button>
+          </div>
+
+          <div class="stage-footer dual">
+            <button id="btn-clear-picks" class="btn-ghost" type="button">重挑</button>
+            <button id="btn-to-flip" class="btn-primary" type="button" disabled>去翻牌 →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 5: 亲手翻牌 -->
+      <section id="stage-5" class="stage">
+        <h2 class="ritual-question">逐张点击翻牌</h2>
+        <div class="panel flip-panel">
+          <div id="flip-board" class="flip-board"></div>
+
+          <div class="stage-footer">
+            <button id="btn-to-reading" class="btn-primary" type="button" disabled>
+              <span id="btn-to-reading-text">翻开全部牌面</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 6: 完整解读 -->
+      <section id="stage-6" class="stage">
+        <h2 id="reading-question-echo" class="ritual-question"></h2>
+        <div id="trace-bar" class="trace-bar"></div>
+
+        <div id="summary-callout" class="summary-callout"></div>
+
+        <!-- 牌面组合联动 -->
+        <div id="combo-panel" class="panel combo-panel hidden">
+          <h3 class="section-heading">牌面组合联动</h3>
+          <ul id="combo-list" class="combo-list"></ul>
+        </div>
+
+        <!-- 逐牌解读 -->
+        <div id="reading-cards" class="reading-cards"></div>
+
+        <!-- 能量与建议 -->
+        <div class="panel synthesis-panel">
+          <div class="synthesis-grid">
+            <div>
+              <h3 class="section-heading">能量构成</h3>
+              <div id="element-bars" class="element-bars"></div>
+              <p id="arcana-note" class="arcana-note"></p>
+            </div>
+            <div>
+              <h3 class="section-heading">综合行动建议</h3>
+              <p id="synthesis-narrative" class="synthesis-narrative"></p>
+              <ul id="action-list" class="action-list"></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="reading-actions">
+          <button id="btn-copy-result" class="btn-primary" type="button">复制牌面回聊天深聊</button>
+          <button id="btn-play-again" class="btn-secondary" type="button">再来一局</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 弹窗 1：塔罗与雷诺曼全集图鉴 -->
+  <div id="modal-compendium" class="modal hidden" role="dialog" aria-modal="true" aria-label="塔罗全集">
+    <div class="modal-backdrop" data-close="modal-compendium"></div>
+    <div class="modal-dialog modal-xl">
+      <div class="modal-head">
+        <h3 class="modal-title">塔罗与神谕全集</h3>
+        <button class="modal-close" type="button" data-close="modal-compendium" aria-label="关闭">✕</button>
+      </div>
+
+      <div class="compendium-toolbar">
+        <div id="comp-deck-tabs" class="pill-tabs"></div>
+        <div class="comp-filters">
+          <div id="comp-suit-tabs" class="pill-tabs"></div>
+          <input id="comp-search" class="comp-search" type="text" placeholder="搜索牌名或关键词" />
+        </div>
+      </div>
+
+      <div class="compendium-body">
+        <div id="comp-grid" class="comp-grid"></div>
+        <aside id="comp-detail" class="comp-detail"></aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 2：占卜与牌阵百科说明 -->
+  <div id="modal-guide" class="modal hidden" role="dialog" aria-modal="true" aria-label="占卜说明">
+    <div class="modal-backdrop" data-close="modal-guide"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-head">
+        <h3 class="modal-title">占卜体系与牌阵说明</h3>
+        <button class="modal-close" type="button" data-close="modal-guide" aria-label="关闭">✕</button>
+      </div>
+
+      <div class="guide-tabs" id="guide-tabs">
+        <button type="button" class="pill-tab active" data-gtab="decks">五大主流牌组</button>
+        <button type="button" class="pill-tab" data-gtab="spreads">全部牌阵组合</button>
+        <button type="button" class="pill-tab" data-gtab="ritual">提问与读牌心法</button>
+      </div>
+
+      <div id="guide-content" class="guide-content"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+// 完整 78 张韦特塔罗牌库（22 张大阿卡纳 + 56 张小阿卡纳）
+// 每张牌包含独立的正/逆位关键词、牌义解读、行动建议、元素属性及专属线条徽章类型
+
+window.TAROT_DECK = [
+  // ==================== 22 张大阿卡纳 ====================
+  {
+    id: 'major-0', arcana: 'major', suit: 'major', element: '风', numeral: '0',
+    name: '愚者', enName: 'The Fool', archetype: '轻装出发的新起点', emblem: 'fool',
+    upright: {
+      keywords: ['新开始', '轻装上阵', '好奇心', '相信直觉'],
+      meaning: '一段尚未被旧经验束缚的新周期正在展开。你手边或许还没有万全方案，但此刻最可贵的是愿意先迈出第一步的松弛与勇气。',
+      advice: '别等到百分百确定才动身，先做一个低成本试探，在路上边走边调。'
+    },
+    reversed: {
+      keywords: ['犹豫停步', '准备不足', '过度顾虑', '盲目冲动'],
+      meaning: '你可能在“想冲却怕踩坑”和“没想清楚就贸然跳进去”之间摇摆，要么顾虑太多原地打转，要么忽略了眼前最基本的现实前提。',
+      advice: '迈步前先补齐最核心的一两项底线确认，既别盲冲，也别一直停在脑内演练。'
+    }
+  },
+  {
+    id: 'major-1', arcana: 'major', suit: 'major', element: '风', numeral: 'I',
+    name: '魔术师', enName: 'The Magician', archetype: '把想法落地的创造力', emblem: 'magician',
+    upright: {
+      keywords: ['主动权', '资源齐备', '高效显化', '专注执行'],
+      meaning: '你推进这件事所需的工具、能力与契机其实已经摆在桌面上了。当下不是缺条件，而是只要聚焦目标，就能亲手把想法变成结果。',
+      advice: '把分散的注意力收拢到眼下最关键的一件事，主动发起，而不是等别人推你。'
+    },
+    reversed: {
+      keywords: ['能量分散', '迟迟未动', '自我怀疑', '华而不实'],
+      meaning: '想法很多、工具也不少，但容易停留在反复规划或自我怀疑里，或者过度修饰表面却没触碰真正要解决的问题。',
+      advice: '砍掉花哨的附加动作，先交付一个最朴素但能跑通的版本。'
+    }
+  },
+  {
+    id: 'major-2', arcana: 'major', suit: 'major', element: '水', numeral: 'II',
+    name: '女祭司', enName: 'The High Priestess', archetype: '静水深流的洞察与直觉', emblem: 'priestess',
+    upright: {
+      keywords: ['沉静观察', '潜藏信息', '敏锐直觉', '暂缓表态'],
+      meaning: '台面下还有尚未完全显露的变量或隐情。你内心其实已经隐约察觉到某些不对劲或真正指向，现在更适合先观察沉淀，而不是急着下定论。',
+      advice: '给自己留一点不被外界催促的安静空间，多听少说，等水面更清澈再出手。'
+    },
+    reversed: {
+      keywords: ['忽略直觉', '信息浮躁', '过度猜测', '情绪压抑'],
+      meaning: '你可能被外界嘈杂意见带偏，刻意忽视了内心早有的判断；或者把没说出口的疑虑憋在心里，越猜越消耗。',
+      advice: '把模糊的担心摊开核实一两项事实，别让未经验证的猜想主导节奏。'
+    }
+  },
+  {
+    id: 'major-3', arcana: 'major', suit: 'major', element: '土', numeral: 'III',
+    name: '皇后', enName: 'The Empress', archetype: '丰盛滋养与自然生长', emblem: 'empress',
+    upright: {
+      keywords: ['丰盛滋养', '创意涌现', '温柔包容', '稳步成长'],
+      meaning: '当下处于土壤肥沃、容易孕育好结果的阶段。无论创意、关系还是长期投入，只要给予耐心与照顾，就会自然舒展并带来愉悦回报。',
+      advice: '允许自己享受过程、照顾好身心状态，用滋养和信任替代紧绷催促。'
+    },
+    reversed: {
+      keywords: ['精力透支', '过度付出', '灵感干涸', '忽视自己'],
+      meaning: '你可能把太多精力拿去照料外界期待或别人的需求，却忘了给自己留补给，导致创造力和耐心都出现透支感。',
+      advice: '先停下来把自己照顾好，减少不必要的讨好与揽责，状态回血后事才会顺。'
+    }
+  },
+  {
+    id: 'major-4', arcana: 'major', suit: 'major', element: '火', numeral: 'IV',
+    name: '皇帝', enName: 'The Emperor', archetype: '秩序边界与笃定掌控', emblem: 'emperor',
+    upright: {
+      keywords: ['清晰结构', '果断担当', '边界感', '稳固根基'],
+      meaning: '现在需要用理性、规则和明确边界来把局面撑住。你有能力拍板定调，建立起一套靠谱的节奏，把混乱事务收拢到可控轨道上。',
+      advice: '先定原则与时间表，明确哪些归你管、哪些不归你背，用结构换轻松。'
+    },
+    reversed: {
+      keywords: ['控制过紧', '僵化固执', '权威摩擦', '缺乏秩序'],
+      meaning: '要么因为太想把控每个细节而显得紧绷难变通，要么正面临规则不清、权责模糊带来的拉扯与失控感。',
+      advice: '抓大放小：守住核心底线，但给执行方式和他人留出回旋余地。'
+    }
+  },
+  {
+    id: 'major-5', arcana: 'major', suit: 'major', element: '土', numeral: 'V',
+    name: '教皇', enName: 'The Hierophant', archetype: '经验传承与体系共识', emblem: 'hierophant',
+    upright: {
+      keywords: ['成熟方法', '贵人指点', '共识规则', '踏实学习'],
+      meaning: '走经过验证的成熟路径、向有经验的前辈或专业人士请教，会比一个人从零摸索省力得多。合规与信任是你此刻的重要护城河。',
+      advice: '主动向靠谱的同行或导师取经，借力成熟范式打稳地基。'
+    },
+    reversed: {
+      keywords: ['打破常规', '旧法失灵', '不愿盲从', '另辟蹊径'],
+      meaning: '沿用老办法或迎合别人的“标准答案”已经不太贴合眼下的情况了。你内心正在提醒自己：不必被既有框架框死。',
+      advice: '检视一下哪些“应该如此”其实已经过时，大胆保留精华、改掉不再适用的套路。'
+    }
+  },
+  {
+    id: 'major-6', arcana: 'major', suit: 'major', element: '风', numeral: 'VI',
+    name: '恋人', enName: 'The Lovers', archetype: '价值观共振与真诚抉择', emblem: 'lovers',
+    upright: {
+      keywords: ['真诚契合', '重要选择', '双向奔赴', '忠于内心'],
+      meaning: '这不仅指向默契与吸引，更指向一次与核心价值观对齐的选择。当你不再只算表面利弊，而是遵从内心真正看重的东西时，关系和方向都会更明朗。',
+      advice: '问自己一句“哪个选择更像我想成为的人”，顺着真心走，少一点违心妥协。'
+    },
+    reversed: {
+      keywords: ['摇摆纠结', '步调不一', '价值冲突', '回避表态'],
+      meaning: '你可能在两个方向或两种期待之间反复拉扯，迟迟不愿做决定，或者在关系与合作里感受到了期望不一致的别扭。',
+      advice: '先摊开真实诉求对齐预期，与其两头勉强，不如明确取舍。'
+    }
+  },
+  {
+    id: 'major-7', arcana: 'major', suit: 'major', element: '水', numeral: 'VII',
+    name: '战车', enName: 'The Chariot', archetype: '锁定目标的破局推进', emblem: 'chariot',
+    upright: {
+      keywords: ['强势推进', '意志聚焦', '克服阻力', '加速拿结果'],
+      meaning: '局势已经具备起跑冲刺的势能。即使身边还有拉扯或不同声音，只要方向锁死、稳住缰绳，你完全可以凭执行力和定力冲出重围。',
+      advice: '选定一个清晰目标全力推进，减少中途换道，用进展本身消解杂音。'
+    },
+    reversed: {
+      keywords: ['方向偏航', '用力过猛', '节奏受阻', '内耗分心'],
+      meaning: '脚下油门踩得很重，但方向盘还没完全对准，容易出现“忙得停不下来却没跑在最关键的路上”的焦灼感。',
+      advice: '先松一脚油门校准方向，确认终点没偏再继续加速。'
+    }
+  },
+  {
+    id: 'major-8', arcana: 'major', suit: 'major', element: '火', numeral: 'VIII',
+    name: '力量', enName: 'Strength', archetype: '以柔克刚的内在定力', emblem: 'strength',
+    upright: {
+      keywords: ['温柔坚定', '情绪掌控', '持久韧性', '以柔克刚'],
+      meaning: '真正的掌控不是硬碰硬，而是面对焦虑、难题或难缠局面时的从容与耐心。你内在的韧性比你想象中更稳，柔和而持续的推进最有效。',
+      advice: '遇事不必硬顶，先稳住自己的节奏和情绪，用温和但寸步不让的方式处理。'
+    },
+    reversed: {
+      keywords: ['底气不足', '耐心告急', '自我苛责', '情绪易燃'],
+      meaning: '近期消耗偏多，让你对自己的信心有点打折，或者压着一股火气快压不住了，容易在细节上对自己或他人过于苛刻。',
+      advice: '允许自己有疲惫时刻，先安抚情绪、降低完美主义要求，再回头处理难题。'
+    }
+  },
+  {
+    id: 'major-9', arcana: 'major', suit: 'major', element: '土', numeral: 'IX',
+    name: '隐士', enName: 'The Hermit', archetype: '向内探寻的清醒独处', emblem: 'hermit',
+    upright: {
+      keywords: ['独立思考', '抽离复盘', '沉淀蓄力', '寻找真意'],
+      meaning: '外面的热闹和催促给不了你真正想要的答案。现在需要短暂抽身，点亮自己的那盏灯，安静梳理过往经验，看清下一步究竟为何而走。',
+      advice: '给自己留一段不被打扰的独处时间，写下真实想法，别急着随大流表态。'
+    },
+    reversed: {
+      keywords: ['过度封闭', '逃避沟通', '钻牛角尖', '孤独倦怠'],
+      meaning: '独自琢磨太久反而容易陷入思维死循环，或者因为怕麻烦别人而把所有压力都关在自己屋里硬扛。',
+      advice: '推开窗跟一个信得过的人聊聊，外界的一点新视角就能把闷局吹散。'
+    }
+  },
+  {
+    id: 'major-10', arcana: 'major', suit: 'major', element: '火', numeral: 'X',
+    name: '命运之轮', enName: 'Wheel of Fortune', archetype: '周期流转与转机降临', emblem: 'wheel',
+    upright: {
+      keywords: ['重要转折', '顺势而为', '新契机', '周期切换'],
+      meaning: '局势正在发生超出个人单点计划的自然转动，一个阶段即将翻篇，新的机会窗口正在打开。抓准节奏顺势借力，比死磕旧路径更关键。',
+      advice: '保持弹性，留意近期突然出现的新邀约、新线索或环境变化，顺势接住它。'
+    },
+    reversed: {
+      keywords: ['反复卡顿', '抗拒变化', '时机未熟', '旧模式重演'],
+      meaning: '某些相似的卡点可能再次出现，提醒你别再用老方法硬扛变化。短期内外部进度也许略慢，正是调整身位的时候。',
+      advice: '识别出正在重复的旧习惯，主动换一种应对方式，别和不可逆的变化较劲。'
+    }
+  },
+  {
+    id: 'major-11', arcana: 'major', suit: 'major', element: '风', numeral: 'XI',
+    name: '正义', enName: 'Justice', archetype: '客观权衡与因果落地', emblem: 'justice',
+    upright: {
+      keywords: ['公正客观', '因果兑现', '清晰契约', '理性决策'],
+      meaning: '一切正走向透明和平衡：此前的投入与选择会得到相对公允的反馈。此刻非常适合用事实、标准和白纸黑字的规则来厘清权责。',
+      advice: '剥离情绪干扰，把利弊、条款和真实依据列清楚，做出对得起长期标准的决定。'
+    },
+    reversed: {
+      keywords: ['失衡偏颇', '逃避责任', '标准模糊', '委屈不平'],
+      meaning: '你可能感觉付出与回报不太对等，或者在某个决定上带着情绪滤镜、回避了原本最该正视的事实短板。',
+      advice: '重新核对各方权责与投入比例，该争取的坦荡沟通，该修正的也别护短。'
+    }
+  },
+  {
+    id: 'major-12', arcana: 'major', suit: 'major', element: '水', numeral: 'XII',
+    name: '倒吊人', enName: 'The Hanged Man', archetype: '主动暂停与换位顿悟', emblem: 'hanged',
+    upright: {
+      keywords: ['换个角度', '战略暂停', '打破惯性', '以退为进'],
+      meaning: '表面看起来进展变慢甚至暂时停滞，但这并非白白浪费，而是逼着你跳出原有视角重新审视局面。换个站位看问题，解法往往就藏在反面。',
+      advice: '先别急着用力挣扎，试着问自己“如果反过来想，这件事还能怎么解？”'
+    },
+    reversed: {
+      keywords: ['无效拖延', '白白消耗', '不甘放手', '僵局将破'],
+      meaning: '你在一个已经看不出增量回报的状态里耗得太久了，或者因为沉没成本而不甘心松手。好消息是，你已接近看透并结束僵局的临界点。',
+      advice: '区分“有价值的等待”和“纯粹的内耗”，该止损或换路径就果断解绑。'
+    }
+  },
+  {
+    id: 'major-13', arcana: 'major', suit: 'major', element: '水', numeral: 'XIII',
+    name: '死神', enName: 'Death', archetype: '彻底告别与轻盈新生', emblem: 'death',
+    upright: {
+      keywords: ['阶段结束', '深度蜕变', '断舍离', '腾出空间'],
+      meaning: '这不是凶兆，而是自然且彻底的翻篇：某个已完成使命的阶段、旧做法或消耗型状态正在落幕。唯有痛快告别旧壳，真正的新芽才有位置长出来。',
+      advice: '把已经走到尾声的事情正式画上句号，清理包袱，轻装迎接新篇章。'
+    },
+    reversed: {
+      keywords: ['留恋旧态', '拖延收尾', '抗拒转型', '缓慢过渡'],
+      meaning: '心里其实知道某段模式该升级或结束了，但出于习惯与安全感还在勉强维系，导致转型期被拉长、身心略显沉重。',
+      advice: '哪怕一次只放下一小块旧包袱，也比紧紧攥着不放更早迎来轻松。'
+    }
+  },
+  {
+    id: 'major-14', arcana: 'major', suit: 'major', element: '火', numeral: 'XIV',
+    name: '节制', enName: 'Temperance', archetype: '恰到好处的融合与调频', emblem: 'temperance',
+    upright: {
+      keywords: ['平衡调和', '循序渐进', '跨界融合', '内在平和'],
+      meaning: '最稳妥的解法不在于非黑即白，而在于把看似冲突的两端揉出合适比例。当前非常适合慢火细熬、稳步磨合，越从容越容易调出好味道。',
+      advice: '避免走极端，把节奏调到可持续的档位，耐心整合不同意见或资源。'
+    },
+    reversed: {
+      keywords: ['用力失衡', '急于求成', '节奏紊乱', '冷热不均'],
+      meaning: '近期容易在“拼命猛干”与“彻底摆烂”之间来回横跳，或者因为太想快点看到结果而打乱了原本顺畅的磨合节奏。',
+      advice: '先把作息和工作节奏拉回匀速，稳住中间地带，比一阵猛冲更走得远。'
+    }
+  },
+  {
+    id: 'major-15', arcana: 'major', suit: 'major', element: '土', numeral: 'XV',
+    name: '恶魔', enName: 'The Devil', archetype: '看清执念与隐形束缚', emblem: 'devil',
+    upright: {
+      keywords: ['执念牵绊', '短期诱惑', '隐形束缚', '欲望觉察'],
+      meaning: '某个习惯、焦虑、面子或短期快感正在悄悄牵着你的鼻子走。看似被困住，其实锁链挂得很松——只要你愿意直视自己在贪恋或害怕什么，随时能挣脱。',
+      advice: '诚实盘点一下：是什么让你明知消耗却停不下来？先给它设一条硬边界。'
+    },
+    reversed: {
+      keywords: ['打破枷锁', '清醒抽离', '重夺自主', '戒断内耗'],
+      meaning: '你正在从一段不健康的惯性、焦虑循环或消耗关系中清醒过来，开始意识到“我其实不必一直这样妥协”。松绑的力量正在回来。',
+      advice: '趁着这股清醒劲把边界立稳，别因为一时心软又滑回老习惯里。'
+    }
+  },
+  {
+    id: 'major-16', arcana: 'major', suit: 'major', element: '火', numeral: 'XVI',
+    name: '高塔', enName: 'The Tower', archetype: '打破虚像的突发重塑', emblem: 'tower',
+    upright: {
+      keywords: ['突发变化', '打破旧局', '真相显露', '推倒重建'],
+      meaning: '某个早已存在隐患的假设或勉强撑着的结构，可能会因为一次突发事件或直言不讳的事实被震破。短期虽有冲击，但它拆掉的是本来就不稳的墙，反而让你看清地基。',
+      advice: '遇到计划被打乱时先稳住情绪，别忙着修补脆弱表象，借机把根基重建得更牢。'
+    },
+    reversed: {
+      keywords: ['危机缓冲', '延迟爆发', '内部震荡', '避开硬撞'],
+      meaning: '大震荡有所缓冲，或者变化更多发生在你内心观念的刷新里；但也提醒你，别对已经响起的预警信号继续视而不见。',
+      advice: '主动做一次“小拆改”，把藏在暗处的风险提前排掉，远好过被动应付。'
+    }
+  },
+  {
+    id: 'major-17', arcana: 'major', suit: 'major', element: '风', numeral: 'XVII',
+    name: '星星', enName: 'The Star', archetype: '雨过天晴的澄澈希望', emblem: 'star',
+    upright: {
+      keywords: ['疗愈恢复', '清晰愿景', '真诚松弛', '长期希望'],
+      meaning: '经历过前期的紧绷或波动后，一股清澈、安静而充满希望的气息正在回流。前方的路虽然未必一夜抵达，但星光已经照出了你真正想去的远方。',
+      advice: '相信长期主义，保持真诚与敞开，按自己的节奏稳步走，好状态正在回暖。'
+    },
+    reversed: {
+      keywords: ['信心短暂低落', '期待落差', '自我怀疑', '灵感蒙尘'],
+      meaning: '并不是没有希望，而是你盯着短期落差看了太久，暂时忘了当初出发时的亮光，心里多了一层疲惫和怀疑。',
+      advice: '把目光从焦虑的细节里抬起来，重新连接那些曾让你发光的人和事。'
+    }
+  },
+  {
+    id: 'major-18', arcana: 'major', suit: 'major', element: '水', numeral: 'XVIII',
+    name: '月亮', enName: 'The Moon', archetype: '迷雾之中的潜意识信号', emblem: 'moon',
+    upright: {
+      keywords: ['信息未明', '情绪起伏', '直觉敏感', '慎防脑补'],
+      meaning: '当下像走在月光下的小路，轮廓朦胧，很多担心其实来自信息不透明引起的过度联想。此时情绪感知格外敏锐，但未必每一种恐惧都是真的。',
+      advice: '天亮前先别急着做不可逆的大决定，用可验证的小事实逐个驱散迷雾。'
+    },
+    reversed: {
+      keywords: ['迷雾散去', '真相浮现', '走出困惑', '释怀不安'],
+      meaning: '之前让你心里发虚、拿不准的模糊地带正在变得明朗，误解和隐忧陆续水落石出，你终于能把心放回肚子里。',
+      advice: '面对浮出水面的真相保持坦然，看清以后就可以果断往前走了。'
+    }
+  },
+  {
+    id: 'major-19', arcana: 'major', suit: 'major', element: '火', numeral: 'XIX',
+    name: '太阳', enName: 'The Sun', archetype: '坦荡明朗的丰沛喜悦', emblem: 'sun',
+    upright: {
+      keywords: ['明朗顺遂', '自信闪耀', '正向成果', '真诚快乐'],
+      meaning: '这是全牌库最明亮的一束光：阴霾散开、误会消融，你的付出容易被看见，结果也偏向公开、坦荡与喜悦。大方展现真实想法会赢得很直接的支持。',
+      advice: '不用藏着掖着，大方亮出你的成果与热情，把这份明朗传递给身边人。'
+    },
+    reversed: {
+      keywords: ['光芒略收', '延迟兑现', '低估自己', '小有疲惫'],
+      meaning: '底色依然是积极的，只是好事可能比预期稍晚一点显形，或者你因为一点小瑕疵就忽略了自己已经做得很棒的部分。',
+      advice: '先肯定已经拿到的进展，别用苛刻的放大镜遮住本来不错的好局面。'
+    }
+  },
+  {
+    id: 'major-20', arcana: 'major', suit: 'major', element: '火', numeral: 'XX',
+    name: '审判', enName: 'Judgement', archetype: '复盘觉醒与阶段跃迁', emblem: 'judgement',
+    upright: {
+      keywords: ['清醒觉醒', '阶段汇总', '回应召唤', '向上进阶'],
+      meaning: '一次很有分量的节点时刻正在到来：过去一段时间的积累会汇总成清晰答案，你会突然看懂什么才是主线、什么值得告别，顺势跨进更高的阶段。',
+      advice: '认真做一次阶段复盘，勇敢回应心里那个更明确的召唤，果断定调升级。'
+    },
+    reversed: {
+      keywords: ['自我质疑', '犹豫拖延', '害怕评判', '错过信号'],
+      meaning: '改变的号角其实已经响了，但你可能因为太在意旁人眼光或反复怀疑自己不够格，迟迟没敢站起来接住这次升级。',
+      advice: '放下对过去失误的反复自责，你已经比以前成熟，现在就可以重新出发。'
+    }
+  },
+  {
+    id: 'major-21', arcana: 'major', suit: 'major', element: '土', numeral: 'XXI',
+    name: '世界', enName: 'The World', archetype: '圆满闭环与更高视野', emblem: 'world',
+    upright: {
+      keywords: ['圆满收官', '完整闭环', '视野打开', '新程将启'],
+      meaning: '一个重要周期正在走向完整、体面的收官。你收获的不只是外在结果，更是整合后的能力与眼界，接下来将站在更开阔的平台上开启下一程。',
+      advice: '好好完成最后一步收尾与沉淀，给自己一场应得的庆祝，再看向更大舞台。'
+    },
+    reversed: {
+      keywords: ['临门一脚', '收尾未尽', '留有尾巴', '略缺闭环'],
+      meaning: '事情其实已经完成了八九成，但总差最后一点收口、复盘或正式交接，让你心里隐隐觉得还没彻底松一口气。',
+      advice: '花点专注力把最后那一点零碎尾巴清理干净，补齐闭环就能彻底轻装。'
+    }
+  },
+
+  // ==================== 权杖组（火元素 · 行动/热情/推进） ====================
+  {
+    id: 'wands-1', arcana: 'minor', suit: 'wands', element: '火', numeral: 'A',
+    name: '权杖王牌', enName: 'Ace of Wands', archetype: '点燃热情的第一簇火苗', emblem: 'wands',
+    upright: {
+      keywords: ['灵感迸发', '行动冲动', '新项目', '干劲十足'],
+      meaning: '一股新鲜、直接的干劲或好点子正在冒头，让你跃跃欲试。这是非常适合点火启动、做第一版原型或主动争取机会的窗口期。',
+      advice: '趁热打铁，今天就为这个灵感落下一个具体的第一步动作。'
+    },
+    reversed: {
+      keywords: ['热情受阻', '起跑犹豫', '火候未到', '三分钟热度'],
+      meaning: '心里有想法但总觉得差点临门一脚的推力，或者刚兴奋两天就被琐事浇了冷水，启动节奏有些拖沓。',
+      advice: '别把起步门槛设得太高，拆小到一个半小时就能做完的动作重新点火。'
+    }
+  },
+  {
+    id: 'wands-2', arcana: 'minor', suit: 'wands', element: '火', numeral: 'II',
+    name: '权杖二', enName: 'Two of Wands', archetype: '手握蓝图的格局抉择', emblem: 'wands',
+    upright: {
+      keywords: ['长远规划', '格局放大', '走出舒适圈', '筹谋布局'],
+      meaning: '你已经站稳了眼前这一步，现在正拿着地图望向更远的地方。问题不再是“能不能活下去”，而是“下一步要不要走向更大的场域”。',
+      advice: '把视野拉长到半年后，挑一条更有成长上限的路开始做前期铺垫。'
+    },
+    reversed: {
+      keywords: ['安于现状', '顾虑未知', '计划落空感', '犹疑不前'],
+      meaning: '明明心里向往更大空间，却又舍不得眼前的安稳熟悉，容易在想改变和怕风险之间原地踏步。',
+      advice: '先做一次小范围的跨界探索或试水，用真实反馈替代空想担忧。'
+    }
+  },
+  {
+    id: 'wands-3', arcana: 'minor', suit: 'wands', element: '火', numeral: 'III',
+    name: '权杖三', enName: 'Three of Wands', archetype: '静待船归的扩张视野', emblem: 'wands',
+    upright: {
+      keywords: ['初见成效', '对外拓展', '远景展开', '顺势协作'],
+      meaning: '之前埋下的种子或发出的布局正在产生连锁回响，你的视野和合作半径都有望向外延伸，整体走向偏向开阔和积极。',
+      advice: '继续保持对外连接和主动沟通，把已有成果顺势放大到更多场景。'
+    },
+    reversed: {
+      keywords: ['反馈延迟', '协同卡顿', '预期过高', '视野受限'],
+      meaning: '远方的回音比你预想的来得慢，或者跨方协作中出现了一些节奏差，让你有点等不及。',
+      advice: '主动跟进关键节点、校准交付预期，同时检查自己能先优化的环节。'
+    }
+  },
+  {
+    id: 'wands-4', arcana: 'minor', suit: 'wands', element: '火', numeral: 'IV',
+    name: '权杖四', enName: 'Four of Wands', archetype: '稳固落脚与阶段欢庆', emblem: 'wands',
+    upright: {
+      keywords: ['阶段里程碑', '归属感', '稳定欢庆', '氛围融洽'],
+      meaning: '你正迎来一个值得舒一口气的小里程碑：基础搭稳了，身边环境或团队氛围和谐友好，适合短暂庆祝、享受一下踏实的成就感。',
+      advice: '别急着马不停蹄奔向下一个焦虑，认真肯定这一阶段你和伙伴的成果。'
+    },
+    reversed: {
+      keywords: ['归属感弱', '短暂动荡', '仪式感缺失', '过渡期'],
+      meaning: '虽然事情也在推进，但总觉得脚下还不够安稳，或者还没来得及喘口气就被卷进下一摊事里。',
+      advice: '刻意给自己创造一点稳定的小秩序和休息仪式，先安顿身心。'
+    }
+  },
+  {
+    id: 'wands-5', arcana: 'minor', suit: 'wands', element: '火', numeral: 'V',
+    name: '权杖五', enName: 'Five of Wands', archetype: '意见碰撞与良性博弈', emblem: 'wands',
+    upright: {
+      keywords: ['观点交锋', '竞争拉扯', '多方吵杂', '切磋打磨'],
+      meaning: '局面里声音很多，每个人都有自己的主张和节奏，短期内免不了磨合、比拼甚至一点小火药味。好在多半是观点的碰撞，而非不可调和的敌意。',
+      advice: '先对齐共同目标，把无序争论变成有规则的方案对比，越清晰越省力。'
+    },
+    reversed: {
+      keywords: ['冲突降温', '回避分歧', '内部妥协', '疲于争论'],
+      meaning: '表面争吵变少了，可能是终于找到折中方案，也可能是你累了不想争，把真实分歧压到了台面下。',
+      advice: '如果是重要底线分歧，温柔但坦诚地说清；若是无关紧要的意气之争，正好翻篇。'
+    }
+  },
+  {
+    id: 'wands-6', arcana: 'minor', suit: 'wands', element: '火', numeral: 'VI',
+    name: '权杖六', enName: 'Six of Wands', archetype: '脱颖而出的正向认可', emblem: 'wands',
+    upright: {
+      keywords: ['赢得认可', '公开赞誉', '信心回升', '顺利胜出'],
+      meaning: '你近期的努力和实力很容易被看见并获得正向反馈，是一张代表阶段胜利、口碑提升与自信上扬的好牌。',
+      advice: '大大方方接住属于你的认可，同时保持谦逊，把这次势能转化为下阶段筹码。'
+    },
+    reversed: {
+      keywords: ['认可滞后', '在意评价', '自信波动', '低调蓄力'],
+      meaning: '付出暂时还没换来你期待的掌声，或者你过度在意别人的评价，反而让自己的步子变得拘谨。',
+      advice: '把评价锚点拉回事情本身的质量，哪怕暂时没人鼓掌，扎实成果终会说话。'
+    }
+  },
+  {
+    id: 'wands-7', arcana: 'minor', suit: 'wands', element: '火', numeral: 'VII',
+    name: '权杖七', enName: 'Seven of Wands', archetype: '居高守位的果敢坚守', emblem: 'wands',
+    upright: {
+      keywords: ['顶住压力', '守住立场', '占据高地', '迎难而上'],
+      meaning: '四面八方可能同时涌来质疑、挑战或竞争压力，但你手里其实握着先发优势。此刻只要站稳立场不轻易退让，你完全守得住阵地。',
+      advice: '明确你的核心主张，逐个回应挑战，不必为了迎合所有人而放弃原则。'
+    },
+    reversed: {
+      keywords: ['招架疲惫', '过度防御', '动摇退让', '腹背受敌'],
+      meaning: '一直绷着弦应对外界压力，让你有点身心俱疲，甚至开始把中性意见也误判成攻击。',
+      advice: '分清哪些阵地必须守、哪些可以直接让出去，学会借盟友之力而不是单挑全场。'
+    }
+  },
+  {
+    id: 'wands-8', arcana: 'minor', suit: 'wands', element: '火', numeral: 'VIII',
+    name: '权杖八', enName: 'Eight of Wands', archetype: '疾风顺流的加速进展', emblem: 'wands',
+    upright: {
+      keywords: ['迅速推进', '好消息至', '沟通顺畅', '节奏提速'],
+      meaning: '原本慢吞吞的流程突然提速，信息传达顺畅、决策变快，也可能很快收到让你精神一振的消息或新邀约。',
+      advice: '顺着这阵顺风赶紧把关键动作敲定落地，别在窗口期里过度犹豫。'
+    },
+    reversed: {
+      keywords: ['进度卡滞', '沟通错位', '急躁出错', '计划延期'],
+      meaning: '越想求快越容易遇到临时卡壳、消息传岔或节奏打结，急躁只会让小错变大。',
+      advice: '把最容易出错的对接环节再核对一遍，慢半拍反而更快到达。'
+    }
+  },
+  {
+    id: 'wands-9', arcana: 'minor', suit: 'wands', element: '火', numeral: 'IX',
+    name: '权杖九', enName: 'Nine of Wands', archetype: '伤痕犹在仍不放弃的韧性', emblem: 'wands',
+    upright: {
+      keywords: ['最后一程', '高度戒备', '咬牙坚持', '经验护体'],
+      meaning: '你已经扛过了前面最难的几轮考验，虽然有些疲惫、防备心也比平时重，但距离终点真的只差最后一段坚持了。',
+      advice: '稳住防线、合理分配体能，别在离终点只剩几步时因为疲惫而弃权。'
+    },
+    reversed: {
+      keywords: ['精力见底', '防备过重', '硬撑太久', '需要歇脚'],
+      meaning: '靠意志力硬顶太久已经快到极限，哪怕没人在攻击你，你也一直处在高警觉状态里难以真正放松。',
+      advice: '承认自己累了并不是认输，找人分担一部分，或先彻底喘一口气再继续。'
+    }
+  },
+  {
+    id: 'wands-10', arcana: 'minor', suit: 'wands', element: '火', numeral: 'X',
+    name: '权杖十', enName: 'Ten of Wands', archetype: '独揽重担的负重前行', emblem: 'wands',
+    upright: {
+      keywords: ['责任过载', '独揽大包', '辛苦撑局', '临近交卷'],
+      meaning: '你手里抱着的担子实在太重了，虽然凭着责任感还能一步步往前挪，但视野已经被手里的杂务挡住，很难抬头看路。',
+      advice: '立刻梳理哪些事必须亲力亲为、哪些可以授权或延后，别把“扛得住”当成唯一美德。'
+    },
+    reversed: {
+      keywords: ['卸下重担', '学会拒绝', '压力溢出', '重新分工'],
+      meaning: '要么你终于意识到不能什么都往自己身上揽、开始学着卸包袱，要么压力已经快溢出来逼着你重新洗牌。',
+      advice: '勇敢说一次“这件事我现在接不了”，把精力留给真正决定结果的核心任务。'
+    }
+  },
+  {
+    id: 'wands-11', arcana: 'minor', suit: 'wands', element: '火', numeral: '侍',
+    name: '权杖侍从', enName: 'Page of Wands', archetype: '好奇试探的先锋信使', emblem: 'wands',
+    upright: {
+      keywords: ['新鲜探索', '活力消息', '敢于尝鲜', '学习热情'],
+      meaning: '你或身边正出现一股年轻、灵动、不怕试错的探索劲头，也可能收到一个有意思的新机会或跨界信息。',
+      advice: '抱着玩和学的心态去试一试，允许前期笨拙，热情会带你发现新天地。'
+    },
+    reversed: {
+      keywords: ['心浮气躁', '缺乏定性', '只说不做', '消息不实'],
+      meaning: '想法换得太快，每个方向刚碰个边就转头看下一个，容易热闹一阵却没留下扎实脚印。',
+      advice: '先挑一个最感兴趣的小目标做完闭环，再开下一条支线。'
+    }
+  },
+  {
+    id: 'wands-12', arcana: 'minor', suit: 'wands', element: '火', numeral: '骑',
+    name: '权杖骑士', enName: 'Knight of Wands', archetype: '策马直冲的热血行动力', emblem: 'wands',
+    upright: {
+      keywords: ['雷厉风行', '冒险魄力', '热度高涨', '快速突破'],
+      meaning: '这是一股极强的冲锋能量：想到就干、敢闯敢试，在需要打破沉闷僵局或抢占窗口的场景里特别管用。',
+      advice: '善用这股行动力去啃最需要破冰的那块骨头，同时顺手留一个兜底方案。'
+    },
+    reversed: {
+      keywords: ['冲动毛躁', '缺乏耐性', '半途而废', '沟通太冲'],
+      meaning: '推进得太急，容易忽略关键细节或踩到别人的节奏，或者因为反馈不够快而瞬间失去兴致。',
+      advice: '发话和做决定前先默数三秒，把冲劲配一点耐心，效果会翻倍。'
+    }
+  },
+  {
+    id: 'wands-13', arcana: 'minor', suit: 'wands', element: '火', numeral: '后',
+    name: '权杖王后', enName: 'Queen of Wands', archetype: '自信磁场的温暖引领', emblem: 'wands',
+    upright: {
+      keywords: ['自信魅力', '独立洒脱', '带动气氛', '敢想敢干'],
+      meaning: '你自带很强的感染力与行动力，既温暖大方又有主见。只要不藏锋芒、坦然表达，很容易自然吸引到同频资源与信任。',
+      advice: '相信自己的品味与判断，主动站出来定调，你的笃定会给周围人很强安全感。'
+    },
+    reversed: {
+      keywords: ['敏感逞强', '精力消耗', '自我怀疑', '情绪外放'],
+      meaning: '表面看起来很能撑，内心却有点担心自己不够好，或者因为急于证明自己而用力过猛。',
+      advice: '卸下“必须时刻闪耀”的包袱，把光芒收回来温暖自己几天。'
+    }
+  },
+  {
+    id: 'wands-14', arcana: 'minor', suit: 'wands', element: '火', numeral: '王',
+    name: '权杖国王', enName: 'King of Wands', archetype: '高瞻远瞩的领航魄力', emblem: 'wands',
+    upright: {
+      keywords: ['远见魄力', '成熟领导', '拿大结果', '敢于拍板'],
+      meaning: '你具备统筹全局、把宏大愿景一步步落地的底气与格局。当下很适合站高一层看问题，用清晰愿景带动团队或局面升级。',
+      advice: '盯紧大方向和核心胜负手，细节交给流程与伙伴，果断担起领航角色。'
+    },
+    reversed: {
+      keywords: ['独断急躁', '预期过高', '忽略感受', '疲于统筹'],
+      meaning: '想法宏大、要求很高，但推进时容易显得太强势或缺乏弹性，让身边人跟得吃力。',
+      advice: '多留一点倾听反馈的时间，把目标拆成大家跳一跳够得着的台阶。'
+    }
+  },
+
+  // ==================== 圣杯组（水元素 · 情感/关系/直觉） ====================
+  {
+    id: 'cups-1', arcana: 'minor', suit: 'cups', element: '水', numeral: 'A',
+    name: '圣杯王牌', enName: 'Ace of Cups', archetype: '心泉涌动的温柔新缘', emblem: 'cups',
+    upright: {
+      keywords: ['心动契机', '情感丰盈', '灵感滋润', '敞开心扉'],
+      meaning: '一股新鲜、真诚的情绪滋养正在流入——可能是一段舒心的关系萌芽、一次打动你的好消息，或是内心重新找回对生活与创作的热爱。',
+      advice: '别急着筑高墙，安心接纳这份善意与灵感，真诚回应会让它继续生长。'
+    },
+    reversed: {
+      keywords: ['情绪封闭', '心里发干', '有所保留', '期待落空'],
+      meaning: '你可能下意识把心门关紧了一点，怕失望就不敢投入，导致明明有机会靠近温暖却总隔着一层。',
+      advice: '先允许自己真实感受情绪，找件能让你发自内心松弛的小事滋润一下自己。'
+    }
+  },
+  {
+    id: 'cups-2', arcana: 'minor', suit: 'cups', element: '水', numeral: 'II',
+    name: '圣杯二', enName: 'Two of Cups', archetype: '平等互信的双向奔赴', emblem: 'cups',
+    upright: {
+      keywords: ['彼此理解', '默契合作', '情感共鸣', '平等互信'],
+      meaning: '非常柔和且有力的一对一连接：无论是伴侣、挚友还是关键搭档，双方正处在相互尊重、能听懂彼此话外之音的良好频率上。',
+      advice: '珍惜眼前默契的伙伴关系，主动表达感谢与信任，合作会非常顺畅。'
+    },
+    reversed: {
+      keywords: ['沟通卡壳', '频率错位', '小误会', '付出不对等'],
+      meaning: '本来很近的关系或合作里出现了一点微妙隔阂，可能因为各自忙碌没及时对齐，彼此心里都藏了一点小委屈。',
+      advice: '别等对方猜，找个轻松的时机把真实感受平静说出来，很快能重新同频。'
+    }
+  },
+  {
+    id: 'cups-3', arcana: 'minor', suit: 'cups', element: '水', numeral: 'III',
+    name: '圣杯三', enName: 'Three of Cups', archetype: '志同道合的举杯欢聚', emblem: 'cups',
+    upright: {
+      keywords: ['团队默契', '朋友支持', '阶段小庆', '轻松氛围'],
+      meaning: '身边有愿意为你加油、一起分担也一起开心的人。近期合作氛围与社交能量偏温暖轻快，多和同频的人交流往往会碰撞出好点子。',
+      advice: '别一个人闷头扛，多借助朋友、团队或社群的支持，好消息也值得分享。'
+    },
+    reversed: {
+      keywords: ['社交疲惫', '人多心杂', '小圈子摩擦', '表面热闹'],
+      meaning: '热闹和应酬也许有点过量了，或者群体里掺进了一些闲言碎语与比较，让你身处人群反而觉得消耗。',
+      advice: '给社交做做减法，把时间留给真正让你舒服、不用端着的那两三个人。'
+    }
+  },
+  {
+    id: 'cups-4', arcana: 'minor', suit: 'cups', element: '水', numeral: 'IV',
+    name: '圣杯四', enName: 'Four of Cups', archetype: '意兴阑珊与眼前新机', emblem: 'cups',
+    upright: {
+      keywords: ['倦怠提不起劲', '陷入习惯', '忽略新机会', '需要新鲜感'],
+      meaning: '你并不是没有选择，而是对眼前熟悉的模式有点审美疲劳了。低头盯着旧杯子发呆时，其实旁边已经递过来一只新的机会之杯。',
+      advice: '抬起头看看周围有没有被你随口拒绝的新可能，换个小刺激就能打破沉闷。'
+    },
+    reversed: {
+      keywords: ['走出倦怠', '重新入局', '兴致回暖', '主动破冰'],
+      meaning: '持续一阵的闷倦感开始消退，你逐渐愿意重新抬起头、接住新提议或主动给生活加点新变化。',
+      advice: '顺着刚冒出来的那点兴致动起来，行动本身会最快带回好状态。'
+    }
+  },
+  {
+    id: 'cups-5', arcana: 'minor', suit: 'cups', element: '水', numeral: 'V',
+    name: '圣杯五', enName: 'Five of Cups', archetype: '转身后仍在的两只满杯', emblem: 'cups',
+    upright: {
+      keywords: ['遗憾失落', '聚焦失去', '忽略尚存', '情绪消化'],
+      meaning: '近期可能经历了一点不如意或落空感，你的目光还停留在打翻的杯子上。但别忘了，身后其实还有稳稳立着、依然属于你的资源与支持。',
+      advice: '允许自己难过一会儿，然后转身盘点手里还在的牌，局面远没有想象中糟。'
+    },
+    reversed: {
+      keywords: ['慢慢释怀', '接受现实', '重新振作', '往前看'],
+      meaning: '最让人难受的那阵情绪高峰已经过去，你开始把注意力从“可惜了”转回到“接下来怎么走更好”。',
+      advice: '把这次经验当成轻装前行的学费，带着剩下的好牌继续出发。'
+    }
+  },
+  {
+    id: 'cups-6', arcana: 'minor', suit: 'cups', element: '水', numeral: 'VI',
+    name: '圣杯六', enName: 'Six of Cups', archetype: '温暖怀旧与纯粹善意', emblem: 'cups',
+    upright: {
+      keywords: ['老友重逢', '温暖回忆', '纯粹善意', '找回初心'],
+      meaning: '过去积攒的情谊、老朋友或熟悉的人脉可能会在近期带来意想不到的暖意与帮助。回望当初为什么出发，也能帮你稳住心神。',
+      advice: '不妨联系一下久未联络的老友或前同事，或者重温一件曾让你单纯开心的事。'
+    },
+    reversed: {
+      keywords: ['停在过去', '美化回忆', '走出旧壳', '面向当下'],
+      meaning: '偶尔会拿“以前怎样怎样”来对比现在，虽然怀念，但也清楚自己已经长大了，不能再退回旧日滤镜里。',
+      advice: '把美好回忆当作底气而不是避风港，带着成熟视角去经营当下的新故事。'
+    }
+  },
+  {
+    id: 'cups-7', arcana: 'minor', suit: 'cups', element: '水', numeral: 'VII',
+    name: '圣杯七', enName: 'Seven of Cups', archetype: '眼花缭乱的选项与幻象', emblem: 'cups',
+    upright: {
+      keywords: ['选项过多', '美好想象', '挑花眼', '需辨虚实'],
+      meaning: '摆在面前的念头、机会或诱惑很多，个个听起来都挺迷人，但其中混着不切实际的泡泡。如果什么都想要，最后反而容易什么都没落地。',
+      advice: '拿一张纸把选项缩到最多两个，逐个核对落地条件，先干掉最虚的那个。'
+    },
+    reversed: {
+      keywords: ['清醒聚焦', '滤镜破碎', '定下选择', '回归务实'],
+      meaning: '你正在从漫无边际的幻想里抽身，开始看清哪些是镜花水月、哪一个才是真正靠谱且够得着的目标。',
+      advice: '趁着头脑清醒立刻敲定主选，把精力从“选什么”切到“怎么做成”。'
+    }
+  },
+  {
+    id: 'cups-8', arcana: 'minor', suit: 'cups', element: '水', numeral: 'VIII',
+    name: '圣杯八', enName: 'Eight of Cups', archetype: '告别尚可去寻更高共鸣', emblem: 'cups',
+    upright: {
+      keywords: ['主动转身', '寻求深层意义', '告别旧局', '向外探索'],
+      meaning: '眼前的状态其实不算差，但你心里清楚它已经满足不了你更深一层的成长渴望。主动告别“凑合着还行”，需要勇气，但也带来真正的升级。',
+      advice: '听从内心那个“想要更多意义”的声音，有序交接旧事，为新探索留出空间。'
+    },
+    reversed: {
+      keywords: ['舍不得走', '反复回头', '害怕空窗', '仍在观望'],
+      meaning: '脚已经往门外迈了半步，回头看看又觉得有点可惜，因此在留与走之间来回消耗情绪。',
+      advice: '给自己设一个明确的观察截止日：到点如果仍无改变，就干脆利落向前走。'
+    }
+  },
+  {
+    id: 'cups-9', arcana: 'minor', suit: 'cups', element: '水', numeral: 'IX',
+    name: '圣杯九', enName: 'Nine of Cups', archetype: '心想事成的满足自在', emblem: 'cups',
+    upright: {
+      keywords: ['心满意足', '愿望兑现', '情绪舒展', '享受当下'],
+      meaning: '这是一张经典的“愿望牌”：你近期在意的一件事很可能会朝着称心如意的方向发展，内在也有一种不用再焦急证明什么的踏实满足。',
+      advice: '放心享受即将到来的好反馈，同时保持一点分寸感，别因为太顺而松懈大意。'
+    },
+    reversed: {
+      keywords: ['表面风光', '心里空落', '贪多不满足', '期待偏差'],
+      meaning: '外人看着都挺不错，甚至目标也完成了，但你心里反而有点说不出的空落感，可能真正渴望的并不是表面那个头衔或结果。',
+      advice: '往深处问自己一句：除去别人眼里的好，什么才会让你自己真心觉得开心？'
+    }
+  },
+  {
+    id: 'cups-10', arcana: 'minor', suit: 'cups', element: '水', numeral: 'X',
+    name: '圣杯十', enName: 'Ten of Cups', archetype: '长久融洽的情感归宿', emblem: 'cups',
+    upright: {
+      keywords: ['和谐圆满', '情绪安稳', '家人伙伴支持', '长期幸福'],
+      meaning: '关系与生活底色呈现难得的温暖与安定：无论是家庭、亲密关系还是核心小团队，都洋溢着相互托底的安全感与长远默契。',
+      advice: '把时间分一点给最亲近的人，这份稳定的情感后盾会让你在外面更有底气。'
+    },
+    reversed: {
+      keywords: ['期待过高', '微小裂痕', '忙于琐事', '忽略陪伴'],
+      meaning: '大方向并无大碍，但可能因为太忙或各自默认“对方应该懂我”，忽略了日常的体贴与小仪式，氛围略显平淡。',
+      advice: '不用等什么大节日，一句真诚关心或一次专心相处就能重新点亮温度。'
+    }
+  },
+  {
+    id: 'cups-11', arcana: 'minor', suit: 'cups', element: '水', numeral: '侍',
+    name: '圣杯侍从', enName: 'Page of Cups', archetype: '轻盈敏感的创意惊喜', emblem: 'cups',
+    upright: {
+      keywords: ['温柔惊喜', '创意灵感', '真诚示好', '细腻感受'],
+      meaning: '像杯子里突然探出头的小鱼，近期可能会遇到一个意想不到的温暖细节、奇思妙想，或是某人真诚而略带羞涩的善意信号。',
+      advice: '保持一点天真和好奇，把冒出来的怪点子先记下来，它可能藏着惊喜。'
+    },
+    reversed: {
+      keywords: ['玻璃心', '情绪化回避', '逃避现实', '想太多'],
+      meaning: '最近情绪天线有点过于敏感，别人一句无心的话就容易在心里转好几圈，或者只想躲进轻松世界里逃避棘手任务。',
+      advice: '把“事实”和“我的解读”分开写一下，很快就会发现没那么多针对你的恶意。'
+    }
+  },
+  {
+    id: 'cups-12', arcana: 'minor', suit: 'cups', element: '水', numeral: '骑',
+    name: '圣杯骑士', enName: 'Knight of Cups', archetype: '追随心意的优雅邀约', emblem: 'cups',
+    upright: {
+      keywords: ['浪漫诚意', '体面推进', '理想驱动', '好意邀约'],
+      meaning: '近期可能迎来一份有温度的邀请、合作提议或让人心动的进展。你做决定时更看重美感、情怀与是否打动内心。',
+      advice: '顺着真诚与热爱去交流，但记得在签字或拍板前补看一眼现实执行细节。'
+    },
+    reversed: {
+      keywords: ['情绪摇摆', '滤镜过厚', '承诺偏虚', '优柔寡断'],
+      meaning: '氛围感很足，但落到实际兑现时显得有些飘忽，容易出现“说得很好听却迟迟没动作”或情绪化反悔。',
+      advice: '听其言更观其行，对自己也是——把好听的想法折算成可检查的具体时间点。'
+    }
+  },
+  {
+    id: 'cups-13', arcana: 'minor', suit: 'cups', element: '水', numeral: '后',
+    name: '圣杯王后', enName: 'Queen of Cups', archetype: '通透共情的温柔锚点', emblem: 'cups',
+    upright: {
+      keywords: ['深度共情', '直觉精准', '情绪稳定', '温柔治愈'],
+      meaning: '你此刻拥有极佳的洞察力与同理心，既能精准接住别人的情绪，又能保持内在安静不被轻易卷走，是很让人安心的存在。',
+      advice: '相信你对人和氛围的第一直觉，同时记得在照顾别人情绪后给自己留清净时间。'
+    },
+    reversed: {
+      keywords: ['共情过载', '吸收负能量', '委屈自己', '边界模糊'],
+      meaning: '你可能不小心替别人背了太多情绪包袱，习惯性体谅他人却把自己的真实需要藏在了后面。',
+      advice: '练习温柔地说“我理解你的难处，但这件事我目前帮不上忙”，先守好情绪边界。'
+    }
+  },
+  {
+    id: 'cups-14', arcana: 'minor', suit: 'cups', element: '水', numeral: '王',
+    name: '圣杯国王', enName: 'King of Cups', archetype: '风浪不惊的情绪掌控', emblem: 'cups',
+    upright: {
+      keywords: ['沉稳宽厚', '情商在线', '外柔内刚', '化解张力'],
+      meaning: '即使外部风浪起伏，你依然能做到内心有数、不慌不乱，既讲人情又有定力，非常适合担任居中协调、稳住大局的角色。',
+      advice: '用温和而坚定的沟通方式化解眼下分歧，你的从容就是最有说服力的筹码。'
+    },
+    reversed: {
+      keywords: ['压抑情绪', '冷漠疏离', '表面平静', '暗流涌动'],
+      meaning: '为了维持体面和冷静，你可能把真实的不满和疲惫全压在冰面下，表面风平浪静，内里却已经积了不少闷气。',
+      advice: '找一个安全的出口把压着的情绪释放出来，成熟不是没有情绪，而是会妥善表达。'
+    }
+  },
+
+  // ==================== 宝剑组（风元素 · 思维/沟通/决断） ====================
+  {
+    id: 'swords-1', arcana: 'minor', suit: 'swords', element: '风', numeral: 'A',
+    name: '宝剑王牌', enName: 'Ace of Swords', archetype: '一剑破雾的清醒洞察', emblem: 'swords',
+    upright: {
+      keywords: ['一针见血', '思路豁然', '果断决策', '真相明晰'],
+      meaning: '一团理不清的线头突然找到了最利落的切口！你的逻辑判断正在变得异常清晰，非常适合定方案、说透核心问题或切掉冗余枝节。',
+      advice: '抓住这股锋利的清醒劲，把最核心的结论写下来并坦荡沟通，别再绕弯子。'
+    },
+    reversed: {
+      keywords: ['思绪混乱', '言语误伤', '犹豫难断', '信息嘈杂'],
+      meaning: '脑子里念头打架，一时理不出主线，或者因为表达太直太急而造成不必要的沟通摩擦。',
+      advice: '先别急着发言或拍板，把问题拆成三条核心事实写出来再看。'
+    }
+  },
+  {
+    id: 'swords-2', arcana: 'minor', suit: 'swords', element: '风', numeral: 'II',
+    name: '宝剑二', enName: 'Two of Swords', archetype: '蒙眼平衡的艰难抉择', emblem: 'swords',
+    upright: {
+      keywords: ['陷入僵局', '回避选择', '两难权衡', '信息遮蔽'],
+      meaning: '你手里握着两个各有顾虑的选项，为了维持表面和平而暂时把决定搁置着。可蒙上眼睛并不会让问题自己消失，只是在消耗心力。',
+      advice: '把你最怕面对的那个条件掀开看清楚，哪怕是不完美的选择，也胜过无限期悬着。'
+    },
+    reversed: {
+      keywords: ['打破僵局', '信息曝光', '被迫表态', '不再纠结'],
+      meaning: '遮眼的布正在松动，一些之前没看清的关键信息开始浮现，让你终于有依据走出两难僵局。',
+      advice: '顺势做出选择吧，一旦落子，原本折磨人的纠结感就会瞬间轻一半。'
+    }
+  },
+  {
+    id: 'swords-3', arcana: 'minor', suit: 'swords', element: '风', numeral: 'III',
+    name: '宝剑三', enName: 'Three of Swords', archetype: '直面刺痛后的清醒疗愈', emblem: 'swords',
+    upright: {
+      keywords: ['扎心真相', '短暂刺痛', '沟通误伤', '看清现实'],
+      meaning: '可能有一句不好听的话、一次落差或某个你不愿承认的现实戳到了敏感处。疼是真实的，但看清痛点也意味着不必再被虚假期待反复拉扯。',
+      advice: '别急着假装没事，也别把情绪扩大成全盘否定；先止痛，再理性处理问题本身。'
+    },
+    reversed: {
+      keywords: ['伤口结痂', '走出阴霾', '释怀原谅', '停止内耗'],
+      meaning: '扎心的事情正在慢慢失去伤害你的力气，你开始从情绪刺痛里抽身，愿意把注意力重新放回未来。',
+      advice: '别再反复揭开旧结痂回味，给自己一点温柔的耐心，生活正在重新透气。'
+    }
+  },
+  {
+    id: 'swords-4', arcana: 'minor', suit: 'swords', element: '风', numeral: 'IV',
+    name: '宝剑四', enName: 'Four of Swords', archetype: '主动休整的战略留白', emblem: 'swords',
+    upright: {
+      keywords: ['充分休息', '大脑关机', '暂缓推进', '恢复元气'],
+      meaning: '你最近用脑过度或神经绷得太紧了。此刻最划算的动作不是继续硬磨，而是按下暂停键，让思绪彻底冷却和复原。',
+      advice: '给自己批一个不带愧疚感的休息档期，睡个好觉、远离屏幕，清醒后再战。'
+    },
+    reversed: {
+      keywords: ['强撑不休', '焦虑失眠', '休整结束', '准备返场'],
+      meaning: '要么你明明极度需要休息却依然停不下来、脑子越夜越清醒，要么前段休整已经差不多，是时候温和地重新起步了。',
+      advice: '先检查精力电量：如果见底就强制停工半天；如果已回血，就挑一件轻任务热身返场。'
+    }
+  },
+  {
+    id: 'swords-5', arcana: 'minor', suit: 'swords', element: '风', numeral: 'V',
+    name: '宝剑五', enName: 'Five of Swords', archetype: '赢了嘴仗却伤了局面的警示', emblem: 'swords',
+    upright: {
+      keywords: ['意气之争', '两败俱伤', '口舌是非', '慎选战场'],
+      meaning: '局势里带着一点较劲和锋芒，就算你靠强硬或伶牙俐齿赢下了眼前这一局，背后损失的信任与精力可能远大于收获。',
+      advice: '先问自己“我是要赢道理，还是要成事？”不值得耗神的口水仗，主动退一步反而赢更大。'
+    },
+    reversed: {
+      keywords: ['停止内耗', '寻求和解', '放下较劲', '翻篇止损'],
+      meaning: '你已经厌倦无意义的拉扯和对抗，准备从消耗战里抽身，转向更务实的解决路径。',
+      advice: '给彼此留个台阶，尽快把注意力拉回真正有产出的事情上。'
+    }
+  },
+  {
+    id: 'swords-6', arcana: 'minor', suit: 'swords', element: '风', numeral: 'VI',
+    name: '宝剑六', enName: 'Six of Swords', archetype: '渡过波涛驶向平静彼岸', emblem: 'swords',
+    upright: {
+      keywords: ['平稳过渡', '离开乱局', '渐入佳境', '换个环境'],
+      meaning: '最颠簸的水域正在留在身后。虽然船上还带着一点过往的疲惫，但方向已经稳稳指向更平静、更有序的新环境。',
+      advice: '顺着过渡期稳稳往前划，不必频繁回头看旧浪花，前方水面明显比身后平顺。'
+    },
+    reversed: {
+      keywords: ['旧包袱拖累', '过渡缓慢', '原地打转', '不愿离开'],
+      meaning: '明知该换个方法或环境，但旧问题还没彻底交代清楚，导致脚下有点拖泥带水。',
+      advice: '找出拖住船速的那一两个未决事项，先解开绳结再起航。'
+    }
+  },
+  {
+    id: 'swords-7', arcana: 'minor', suit: 'swords', element: '风', numeral: 'VII',
+    name: '宝剑七', enName: 'Seven of Swords', archetype: '巧用策略与留意暗处细节', emblem: 'swords',
+    upright: {
+      keywords: ['巧劲破局', '策略变通', '独立行动', '留意隐情'],
+      meaning: '正面硬闯未必最划算，需要多动脑筋找巧劲和捷径；同时也要留个心眼，核对一下合作或信息里有没有被轻描淡写略过的角落。',
+      advice: '聪明借力但别走投机取巧的险路，重要事项留好书面记录，保护好自己。'
+    },
+    reversed: {
+      keywords: ['坦诚摊牌', '放弃侥幸', '漏洞暴露', '回到正轨'],
+      meaning: '靠小聪明或绕弯子已经很难继续糊弄过去了，反而是把问题摊在阳光下直来直去，最省心也最安全。',
+      advice: '少一点弯弯绕，直接坦诚沟通真实难处，往往比暗自周旋更早解决问题。'
+    }
+  },
+  {
+    id: 'swords-8', arcana: 'minor', suit: 'swords', element: '风', numeral: 'VIII',
+    name: '宝剑八', enName: 'Eight of Swords', archetype: '自我设限的思维围城', emblem: 'swords',
+    upright: {
+      keywords: ['自我设限', '过度焦虑', '画地为牢', '其实有路'],
+      meaning: '你感觉四面都是限制、动弹不得，但仔细看就会发现，困住你最多的不是外部铁墙，而是脑海里那句“要是我做了就会怎样怎样”的恐惧预设。',
+      advice: '把“绝对不行”换成“最坏会怎样、能怎么兜底”，你会立刻看到脚下就有出口。'
+    },
+    reversed: {
+      keywords: ['思维松绑', '重获主动', '看清出路', '打破束缚'],
+      meaning: '压抑的念头开始松动，你终于意识到自己并不是毫无选择，重新拿回了行动和说不的自由。',
+      advice: '顺着刚冒出来的掌控感迈出第一步，用一次小行动彻底打破心理围栏。'
+    }
+  },
+  {
+    id: 'swords-9', arcana: 'minor', suit: 'swords', element: '风', numeral: 'IX',
+    name: '宝剑九', enName: 'Nine of Swords', archetype: '深夜放大的精神内耗', emblem: 'swords',
+    upright: {
+      keywords: ['焦虑失眠', '反复反刍', '担忧过度', '心理压力'],
+      meaning: '脑子像开了夜间加班模式，把原本可以白天拆解的难题反复放大，越想越重。其实让你最痛苦的往往不是现实本身，而是无休止的提前担忧。',
+      advice: '别在夜深或疲惫时做人生复盘；把担心的事写到纸上，天亮后逐条挑最小的先办。'
+    },
+    reversed: {
+      keywords: ['焦虑退潮', '松一口气', '寻求倾诉', '重归平静'],
+      meaning: '最难熬的心理紧绷期正在过去，你开始发现此前担心的最坏结果并没有真的发生，睡眠和心绪都会慢慢转好。',
+      advice: '找信任的人把憋着的话倒一倒，别再一个人默默扛着无形压力。'
+    }
+  },
+  {
+    id: 'swords-10', arcana: 'minor', suit: 'swords', element: '风', numeral: 'X',
+    name: '宝剑十', enName: 'Ten of Swords', archetype: '触底翻篇与黎明微光', emblem: 'swords',
+    upright: {
+      keywords: ['彻底止损', '跌无可跌', '旧苦终结', '天将破晓'],
+      meaning: '某件让你长期耗损的事终于走到尽头——听起来扎眼，其实最坏的点已经过去，再也不会比现在更差了，地平线上已经透出亮光。',
+      advice: '干脆承认这一局已完结，不再往无底洞里继续投精力，好好休息准备迎新晨。'
+    },
+    reversed: {
+      keywords: ['触底反弹', '缓慢复原', '死里逃生', '重拾元气'],
+      meaning: '低谷期正在成为过去式，原本压着你的大包袱陆续卸下，哪怕恢复需要一点时间，曲线已经明确拐头向上了。',
+      advice: '把这段经历提炼成一条以后绝不再踩的底线，然后轻装向前。'
+    }
+  },
+  {
+    id: 'swords-11', arcana: 'minor', suit: 'swords', element: '风', numeral: '侍',
+    name: '宝剑侍从', enName: 'Page of Swords', archetype: '机敏求真的好奇观察者', emblem: 'swords',
+    upright: {
+      keywords: ['敏锐求证', '收集情报', '思维活跃', '直言快语'],
+      meaning: '你此刻头脑很灵光，擅长抓住细节和逻辑漏洞，非常适合做调研、查证信息、学习新技能或快速摸清局面底细。',
+      advice: '保持这份敏锐和好奇，但提问或反馈时记得加一点缓冲语气，避免无意刺人。'
+    },
+    reversed: {
+      keywords: ['捕风捉影', '言多必失', '急于反驳', '信息过载'],
+      meaning: '刷了太多碎片信息反而更焦虑，或者没核实全貌就急着下判断、脱口而出，容易惹出小误会。',
+      advice: '先做信息降噪，没核实清楚前少传话、少表态，让子弹飞一会儿。'
+    }
+  },
+  {
+    id: 'swords-12', arcana: 'minor', suit: 'swords', element: '风', numeral: '骑',
+    name: '宝剑骑士', enName: 'Knight of Swords', archetype: '直切要害的极速突围', emblem: 'swords',
+    upright: {
+      keywords: ['果断利落', '极速推进', '直击核心', '不拖泥带水'],
+      meaning: '思路清晰且行动力极快，面对拖沓僵局很适合直接切入核心、快刀斩乱麻，迅速拿下一个明确进展。',
+      advice: '保持高效率的同时，别忘了回头看一眼队友和关键细节有没有跟上你的车速。'
+    },
+    reversed: {
+      keywords: ['锋芒太露', '仓促决策', '沟通太硬', '顾头不顾尾'],
+      meaning: '语速和步子都太急，容易在还没听完对方意思时就急着下结论，造成“事看似快了，返工和摩擦却变多”。',
+      advice: '把“立刻解决”放缓十分钟，先确认核心诉求再发力，精准比纯粹快更重要。'
+    }
+  },
+  {
+    id: 'swords-13', arcana: 'minor', suit: 'swords', element: '风', numeral: '后',
+    name: '宝剑王后', enName: 'Queen of Swords', archetype: '清醒独立且不带滤镜的判断', emblem: 'swords',
+    upright: {
+      keywords: ['冷静清醒', '边界清晰', '实事求是', '独立主见'],
+      meaning: '你不吃画大饼那一套，看问题直白透彻、分得清感情归感情、事情归事情。此刻非常适合靠独立判断做出利落取舍。',
+      advice: '坚持你的清醒标准，沟通时用“温和的语气 + 坚定的内容”，既专业又不伤人。'
+    },
+    reversed: {
+      keywords: ['略显苛刻', '防备心重', '冷淡抽离', '过度挑刺'],
+      meaning: '可能因为以前踩过坑，现在看人看事下意识先挑毛病、筑防线，不知不觉拉远了和身边人的距离。',
+      advice: '保持警惕没错，但也别把善意拒之门外，试着先看亮点再提改进。'
+    }
+  },
+  {
+    id: 'swords-14', arcana: 'minor', suit: 'swords', element: '风', numeral: '王',
+    name: '宝剑国王', enName: 'King of Swords', archetype: '理性公允的顶层决断', emblem: 'swords',
+    upright: {
+      keywords: ['专业权威', '逻辑严密', '公正决断', '情绪抽离'],
+      meaning: '局面需要高度专业与理性：用数据、逻辑和长期原则来裁决，而不是被一时情绪或人情左右。也可以向某个极靠谱的专业专家请教。',
+      advice: '站在客观第三视角审视全局，定出清晰规则并一以贯之。'
+    },
+    reversed: {
+      keywords: ['冷峻固执', '只讲输赢', '沟通生硬', '分析瘫痪'],
+      meaning: '过度依赖冰冷推理而忽略了人的真实感受，或者在脑子里反复推演各种漏洞，反倒错过了最佳行动时机。',
+      advice: '理性是工具不是武器，给判断里加一分人情味和执行弹性，推进会顺得多。'
+    }
+  },
+
+  // ==================== 星币组（土元素 · 现实/事业/财务/落地） ====================
+  {
+    id: 'pentacles-1', arcana: 'minor', suit: 'pentacles', element: '土', numeral: 'A',
+    name: '星币王牌', enName: 'Ace of Pentacles', archetype: '看得见摸得着的务实新机', emblem: 'pentacles',
+    upright: {
+      keywords: ['务实机会', '资源落地', '财运萌芽', '扎实开端'],
+      meaning: '一个实打实、能落到现实收益或长期积累的好机会正在递到你手里——可能是靠谱项目、资源支持、收入增量或健康生活习惯的新起点。',
+      advice: '双手接稳这份实在的契机，踏踏实实打磨基础，它具备长期增值的潜力。'
+    },
+    reversed: {
+      keywords: ['时机稍滞', '基础未牢', '错失小利', '规划偏散'],
+      meaning: '机会的苗头虽有，但前期准备、预算或执行条件还没完全扣紧，直接冲进去容易白忙一场。',
+      advice: '先算清投入产出比和所需资源，把地基垫实再正式加码。'
+    }
+  },
+  {
+    id: 'pentacles-2', arcana: 'minor', suit: 'pentacles', element: '土', numeral: 'II',
+    name: '星币二', enName: 'Two of Pentacles', archetype: '多线并行中的灵动平衡', emblem: 'pentacles',
+    upright: {
+      keywords: ['多线平衡', '灵活调度', '动态适应', '节奏稳健'],
+      meaning: '眼下虽然同时要顾几摊事，但你的适应力和调度感在线，只要保持灵活、别把弦绷死，完全能在变化中稳稳把球接住。',
+      advice: '给时间表留出一点缓冲缝隙，按轻重动态微调，比死板执行更顺手。'
+    },
+    reversed: {
+      keywords: ['多线过载', '精力失衡', '顾此失彼', '隐性内耗'],
+      meaning: '手里同时抛接的盘子太多了！表面看着好像都能应付，实则专注力和时间已被切得很碎，正在悄悄透支耐心。',
+      advice: '立刻给并行事项做减法：暂停或延后一两件非核心事务，先抢回节奏掌控权。'
+    }
+  },
+  {
+    id: 'pentacles-3', arcana: 'minor', suit: 'pentacles', element: '土', numeral: 'III',
+    name: '星币三', enName: 'Three of Pentacles', archetype: '专业协作打磨精品', emblem: 'pentacles',
+    upright: {
+      keywords: ['专业认可', '分工协作', '匠心打磨', '稳步交付'],
+      meaning: '你的专业度正在被实打实地看见！单打独斗不如把各自擅长的角色拼在一起，通过清晰分工和反复打磨，能交出一份很能打的作品。',
+      advice: '多和跨角色伙伴对齐标准、听取专业反馈，认真打磨细节会有超值回报。'
+    },
+    reversed: {
+      keywords: ['协作脱节', '标准不一', '急于交差', '价值低估'],
+      meaning: '团队配合里可能出现了各自为战、验收标准没对齐，或者为了赶进度而牺牲了原本最拿得出手的质感。',
+      advice: '花二十分钟把目标、分工和验收口径重新写清，远比返工省时间。'
+    }
+  },
+  {
+    id: 'pentacles-4', arcana: 'minor', suit: 'pentacles', element: '土', numeral: 'IV',
+    name: '星币四', enName: 'Four of Pentacles', archetype: '守成求稳与适度松手', emblem: 'pentacles',
+    upright: {
+      keywords: ['稳健防守', '保住成果', '控制开支', '偏于保守'],
+      meaning: '你现在非常看重安全感，想牢牢守住已有成果、资源或位置。在不确定环境里这能帮你防风险，但抓得太紧也可能挡住新的流动。',
+      advice: '守好核心底盘的同时，划出一小块可试错的预算或精力用来换取新成长。'
+    },
+    reversed: {
+      keywords: ['放宽紧绷', '释放资源', '花销偏大', '害怕失去'],
+      meaning: '要么你正准备松开紧攥的手、更大方地投入新方向，要么近期在时间/金钱上有失控流出的倾向，需要重新盘盘账。',
+      advice: '区分“能带来复利的投入”和“情绪化消耗”，该花的爽快，该省的守住。'
+    }
+  },
+  {
+    id: 'pentacles-5', arcana: 'minor', suit: 'pentacles', element: '土', numeral: 'V',
+    name: '星币五', enName: 'Five of Pentacles', archetype: '低谷寒意与近在咫尺的灯火', emblem: 'pentacles',
+    upright: {
+      keywords: ['资源紧缺', '短暂吃力', '孤立无援感', '求助有门'],
+      meaning: '现实层面可能让你觉得手头偏紧、精力见底或缺乏支援，心里泛起一丝被落下的寒意。但牌面里温暖的亮窗其实就在头顶——支持离你并不远。',
+      advice: '别碍于面子一个人硬熬，主动向靠谱的人、团队或渠道求助，寒意很快能缓解。'
+    },
+    reversed: {
+      keywords: ['走出拮据', '迎来转机', '止损回暖', '重获支持'],
+      meaning: '最吃紧、最难熬的一段现实压力正在松动，新的支援、补给或解决办法已经开始陆续到位。',
+      advice: '稳步修复节奏与资源储备，慢慢来，回暖趋势已经开启。'
+    }
+  },
+  {
+    id: 'pentacles-6', arcana: 'minor', suit: 'pentacles', element: '土', numeral: 'VI',
+    name: '星币六', enName: 'Six of Pentacles', archetype: '有来有往的良性流动', emblem: 'pentacles',
+    upright: {
+      keywords: ['资源互助', '公平回报', '慷慨分享', '贵人扶持'],
+      meaning: '资源、帮助与回报正处在良性循环中：你之前的善意或专业输出容易换来对等回馈，也可能遇到愿意拉你一把、分享机会的人。',
+      advice: '保持开放的互利思维——该帮时大方搭把手，该拿的回报也坦然接受。'
+    },
+    reversed: {
+      keywords: ['付出失衡', '附加条件', '回报偏薄', '隐性计较'],
+      meaning: '某段合作或关系里的投入产出略显失衡，可能是一方一直在单向兜底，或是表面帮忙背后带着让人不舒服的附加条件。',
+      advice: '重新核对彼此付出与回馈，建立更平等透明的交换边界。'
+    }
+  },
+  {
+    id: 'pentacles-7', arcana: 'minor', suit: 'pentacles', element: '土', numeral: 'VII',
+    name: '星币七', enName: 'Seven of Pentacles', archetype: '停下锄头的阶段评估', emblem: 'pentacles',
+    upright: {
+      keywords: ['阶段盘点', '耐心耕耘', '评估回报', '长期主义'],
+      meaning: '你已经默默浇灌了一段时间，树上开始挂果但还没完全熟透。此刻很适合停下来看看长势：哪些枝条值得继续浇水，哪些该修剪？',
+      advice: '别因短期没暴涨就拔苗助长，认真盘点 ROI 后微调投入策略，好果子需要时间。'
+    },
+    reversed: {
+      keywords: ['缺乏耐心', '回报焦虑', '投入错配', '怀疑方向'],
+      meaning: '感觉辛苦干了半天却迟迟没见到理想产出，心里开始犯嘀咕，甚至想一怒之下全盘推翻。',
+      advice: '冷静核查到底是“时间还没到”还是“土壤选错了”，对症调整，别凭一时焦虑弃局。'
+    }
+  },
+  {
+    id: 'pentacles-8', arcana: 'minor', suit: 'pentacles', element: '土', numeral: 'VIII',
+    name: '星币八', enName: 'Eight of Pentacles', archetype: '心无旁骛的精进打磨', emblem: 'pentacles',
+    upright: {
+      keywords: ['专注深耕', '打磨手艺', '扎实积累', '精益求精'],
+      meaning: '此刻最稳的赢法就是“沉下心把手艺做精”。少去管外面的喧嚣与捷径，每天扎扎实实推进一寸，复利很快会让你拉开差距。',
+      advice: '选定一项核心硬技能或主任务，进入心流状态专心打磨，结果绝不会辜负你。'
+    },
+    reversed: {
+      keywords: ['机械重复', '敷衍疲惫', '完美主义内耗', '缺乏突破'],
+      meaning: '可能陷入了低水平重复的枯燥感，或者在无关紧要的细枝末节里抠得太死，反而耽误了整体交付。',
+      advice: '跳出来看一眼全局价值，把重复活自动化或简化，把匠心用在最关键的刀刃上。'
+    }
+  },
+  {
+    id: 'pentacles-9', arcana: 'minor', suit: 'pentacles', element: '土', numeral: 'IX',
+    name: '星币九', enName: 'Nine of Pentacles', archetype: '独立从容的丰收花园', emblem: 'pentacles',
+    upright: {
+      keywords: ['独立丰盛', '质感生活', '凭实力赢得', '自信从容'],
+      meaning: '凭借此前自律与稳扎稳打的积累，你正迎来一份独立、体面且很有掌控感的收获。不必依附谁，也能把自己的花园打理得井井有条。',
+      advice: '大大方方犒劳一下努力至今的自己，保持优雅独立的节奏和好品味。'
+    },
+    reversed: {
+      keywords: ['过度劳碌', '难享成果', '在意体面', '安全感焦虑'],
+      meaning: '明明已经打下了不错的基础，却总觉得还不够安全，或者为了维持外界眼中的“体面”把自己逼得太紧。',
+      advice: '学会真正松弛地享用自己赚来的成果，你的价值不必靠不停证明来维系。'
+    }
+  },
+  {
+    id: 'pentacles-10', arcana: 'minor', suit: 'pentacles', element: '土', numeral: 'X',
+    name: '星币十', enName: 'Ten of Pentacles', archetype: '基业长青的长期复利', emblem: 'pentacles',
+    upright: {
+      keywords: ['长期稳固', '厚积薄发', '体系沉淀', '丰厚积累'],
+      meaning: '这是一张极具分量的长期结果牌：不仅眼下稳当，更有机会沉淀成可持续复用、长远受益的资产、口碑或稳固生活盘。',
+      advice: '多做能留下长期资产的事（方法论、口碑、核心关系、稳健储蓄），时间站在你这边。'
+    },
+    reversed: {
+      keywords: ['短视波动', '根基待补', '家庭/财务琐事', '结构隐患'],
+      meaning: '眼前看起来规模不小，但长期可持续性或底层财务/家族/团队协同上有些小裂纹需要留意。',
+      advice: '别只盯着短期热闹，抽空把长期保障与底层结构加固一下。'
+    }
+  },
+  {
+    id: 'pentacles-11', arcana: 'minor', suit: 'pentacles', element: '土', numeral: '侍',
+    name: '星币侍从', enName: 'Page of Pentacles', archetype: '脚踏实地的勤学新芽', emblem: 'pentacles',
+    upright: {
+      keywords: ['认真求学', '务实起步', '细心专注', '潜力新技能'],
+      meaning: '你正以一种难得的踏实心态面对新课题或新任务，愿意从基础学起、肯花笨功夫。这样稳步起步的项目往往后劲很足。',
+      advice: '列一份简单清晰的学习或执行清单，每天推进一小格，很快就见真章。'
+    },
+    reversed: {
+      keywords: ['拖延分心', '眼高手低', '三分钟规划', '缺乏落地'],
+      meaning: '计划本写得漂漂亮亮，真要动手啃基础活时却总想刷刷手机拖一拖，执行力跟不上想法。',
+      advice: '关掉干扰，先花十五分钟把清单里最无聊但最必要的那一步做掉。'
+    }
+  },
+  {
+    id: 'pentacles-12', arcana: 'minor', suit: 'pentacles', element: '土', numeral: '骑',
+    name: '星币骑士', enName: 'Knight of Pentacles', archetype: '稳扎稳打的可靠推进', emblem: 'pentacles',
+    upright: {
+      keywords: ['靠谱稳健', '持之以恒', '注重细节', '步步为营'],
+      meaning: '速度未必是最快的，但每一步都踩得很实、极少返工。在这件事上，“慢就是稳，稳就是快”会是你的最大王牌。',
+      advice: '守住日常节奏，把该做的功课做足，靠谱的交付口碑会为你赢得长期信任。'
+    },
+    reversed: {
+      keywords: ['略显沉闷', '固守成规', '进度偏慢', '缺乏变通'],
+      meaning: '稳健过头就容易变成死磕和倦怠，明知流程可以提效却惯性照老样子硬磨。',
+      advice: '在保持质量的前提下试着引入一点新工具或新节奏，给稳重注入一点轻盈。'
+    }
+  },
+  {
+    id: 'pentacles-13', arcana: 'minor', suit: 'pentacles', element: '土', numeral: '后',
+    name: '星币王后', enName: 'Queen of Pentacles', archetype: '务实温润的丰盈守护', emblem: 'pentacles',
+    upright: {
+      keywords: ['务实周到', '懂生活会理财', '踏实温暖', '内外兼顾'],
+      meaning: '你既有把现实事务打理妥帖的能耐，又有把日子过出温度的细腻。当下很适合兼顾效率与生活质量，把资源用在真正提升幸福感的地方。',
+      advice: '用务实且温和的方式统筹眼前事项，照顾好健康、财务和身边人的日常细节。'
+    },
+    reversed: {
+      keywords: ['操心过度', '生活失衡', '顾人忘己', '现实焦虑'],
+      meaning: '工作与生活琐事两边拉扯，让你操心太多却忘了留出属于自己的松弛角落，容易为现实细节感到紧绷。',
+      advice: '把不是非你不可的琐事放手一部分，先把自己的睡眠、饮食和心情照顾好。'
+    }
+  },
+  {
+    id: 'pentacles-14', arcana: 'minor', suit: 'pentacles', element: '土', numeral: '王',
+    name: '星币国王', enName: 'King of Pentacles', archetype: '厚积笃定的稳健大成', emblem: 'pentacles',
+    upright: {
+      keywords: ['稳健富足', '成熟掌舵', '实力雄厚', '长远格局'],
+      meaning: '这是现实层面极其扎实的一张牌：资源、经验与掌控感都在向稳健丰盈汇聚。用长远、务实、不浮躁的眼光布局，非常容易拿到扎实的成果。',
+      advice: '相信经得起时间检验的硬实力，以稳健、大度的姿态把控资源与长远回报。'
+    },
+    reversed: {
+      keywords: ['过于看重利弊', '固执保守', '精力透支在工作', '失去松弛'],
+      meaning: '太习惯用“划不划算、稳不稳妥”衡量一切，偶尔会显得有点固执或只顾埋头搞事业，忽略了灵活创新和生活乐趣。',
+      advice: '在算清现实账的同时，给好奇心、人情味和休息多留一席之地。'
+    }
+  }
+];
+
+// 为 22 张大阿卡纳与 4 大牌组生成精致金色线条 SVG 牌面徽章
+window.getTarotEmblemSVG = function (card) {
+  const stroke = 'currentColor';
+  const motifs = {
+    fool: `<circle cx="60" cy="46" r="14" fill="none" stroke="${stroke}" stroke-width="1.6"/>
+           <path d="M60 22v8M60 62v8M36 46h8M76 46h8M43 29l6 6M71 57l6 6M77 29l-6 6M49 57l-6 6" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round"/>
+           <path d="M26 112 Q60 76 94 112" fill="none" stroke="${stroke}" stroke-width="1.5"/>
+           <path d="M48 94 L60 72 L72 94" fill="none" stroke="${stroke}" stroke-width="1.4"/>`,
+    magician: `<path d="M36 36 C36 27 49 27 60 36 C71 45 84 45 84 36 C84 27 71 27 60 36 C49 45 36 45 36 36 Z" fill="none" stroke="${stroke}" stroke-width="1.6"/>
+               <line x1="60" y1="54" x2="60" y2="108" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>
+               <polygon points="60,48 64,56 60,64 56,56" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+               <circle cx="38" cy="84" r="7" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+               <polygon points="82,77 89,90 75,90" fill="none" stroke="${stroke}" stroke-width="1.3"/>`,
+    priestess: `<line x1="34" y1="28" x2="34" y2="112" stroke="${stroke}" stroke-width="1.8"/>
+                <line x1="86" y1="28" x2="86" y2="112" stroke="${stroke}" stroke-width="1.8"/>
+                <circle cx="60" cy="64" r="16" fill="none" stroke="${stroke}" stroke-width="1.6"/>
+                <path d="M40 42 A16 16 0 0 0 40 86" fill="none" stroke="${stroke}" stroke-width="1.4"/>
+                <path d="M80 42 A16 16 0 0 1 80 86" fill="none" stroke="${stroke}" stroke-width="1.4"/>
+                <path d="M46 102 Q60 92 74 102" fill="none" stroke="${stroke}" stroke-width="1.3"/>`,
+    empress: `<circle cx="60" cy="56" r="18" fill="none" stroke="${stroke}" stroke-width="1.7"/>
+              <line x1="60" y1="74" x2="60" y2="108" stroke="${stroke}" stroke-width="1.7"/>
+              <line x1="46" y1="92" x2="74" y2="92" stroke="${stroke}" stroke-width="1.7"/>
+              <path d="M42 32 L50 24 L60 32 L70 24 L78 32" fill="none" stroke="${stroke}" stroke-width="1.4"/>`,
+    emperor: `<polygon points="60,26 90,56 60,86 30,56" fill="none" stroke="${stroke}" stroke-width="1.6"/>
+              <rect x="44" y="44" width="32" height="32" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+              <line x1="60" y1="86" x2="60" y2="112" stroke="${stroke}" stroke-width="1.7"/>
+              <line x1="46" y1="100" x2="74" y2="100" stroke="${stroke}" stroke-width="1.7"/>`,
+    hierophant: `<line x1="60" y1="24" x2="60" y2="110" stroke="${stroke}" stroke-width="1.8"/>
+                 <line x1="48" y1="38" x2="72" y2="38" stroke="${stroke}" stroke-width="1.6"/>
+                 <line x1="42" y1="54" x2="78" y2="54" stroke="${stroke}" stroke-width="1.6"/>
+                 <line x1="36" y1="70" x2="84" y2="70" stroke="${stroke}" stroke-width="1.6"/>
+                 <circle cx="46" cy="96" r="7" fill="none" stroke="${stroke}" stroke-width="1.4"/>
+                 <circle cx="74" cy="96" r="7" fill="none" stroke="${stroke}" stroke-width="1.4"/>`,
+    lovers: `<circle cx="48" cy="70" r="19" fill="none" stroke="${stroke}" stroke-width="1.6"/>
+             <circle cx="72" cy="70" r="19" fill="none" stroke="${stroke}" stroke-width="1.6"/>
+             <circle cx="60" cy="34" r="8" fill="none" stroke="${stroke}" stroke-width="1.5"/>
+             <path d="M60 20v4M47 26l3 3M73 26l-3 3M60 98 L66 108 L60 114 L54 108 Z" fill="none" stroke="${stroke}" stroke-width="1.3"/>`,
+    chariot: `<polygon points="60,24 88,78 32,78" fill="none" stroke="${stroke}" stroke-width="1.6"/>
+              <rect x="42" y="54" width="36" height="38" fill="none" stroke="${stroke}" stroke-width="1.5"/>
+              <circle cx="34" cy="96" r="10" fill="none" stroke="${stroke}" stroke-width="1.5"/>
+              <circle cx="86" cy="96" r="10" fill="none" stroke="${stroke}" stroke-width="1.5"/>`,
+    strength: `<path d="M38 34 C38 25 50 25 60 34 C70 43 82 43 82 34 C82 25 70 25 60 34 C50 43 38 43 38 34 Z" fill="none" stroke="${stroke}" stroke-width="1.5"/>
+               <circle cx="60" cy="76" r="22" fill="none" stroke="${stroke}" stroke-width="1.7"/>
+               <polygon points="60,58 65,71 78,76 65,81 60,94 55,81 42,76 55,71" fill="none" stroke="${stroke}" stroke-width="1.4"/>`,
+    hermit: `<polygon points="60,36 78,66 60,96 42,66" fill="none" stroke="${stroke}" stroke-width="1.6"/>
+             <polygon points="60,52 64,62 74,66 64,70 60,80 56,70 46,66 56,62" fill="none" stroke="${stroke}" stroke-width="1.4"/>
+             <line x1="60" y1="22" x2="60" y2="36" stroke="${stroke}" stroke-width="1.5"/>
+             <path d="M36 106 Q60 94 84 106" fill="none" stroke="${stroke}" stroke-width="1.4"/>`,
+    wheel: `<circle cx="60" cy="68" r="32" fill="none" stroke="${stroke}" stroke-width="1.7"/>
+            <circle cx="60" cy="68" r="16" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+            <line x1="60" y1="36" x2="60" y2="100" stroke="${stroke}" stroke-width="1.3"/>
+            <line x1="28" y1="68" x2="92" y2="68" stroke="${stroke}" stroke-width="1.3"/>
+            <line x1="37" y1="45" x2="83" y2="91" stroke="${stroke}" stroke-width="1.2"/>
+            <line x1="83" y1="45" x2="37" y2="91" stroke="${stroke}" stroke-width="1.2"/>`,
+    justice: `<line x1="60" y1="24" x2="60" y2="108" stroke="${stroke}" stroke-width="1.8"/>
+              <line x1="28" y1="50" x2="92" y2="50" stroke="${stroke}" stroke-width="1.6"/>
+              <path d="M34 50 L26 74 L42 74 Z" fill="none" stroke="${stroke}" stroke-width="1.4"/>
+              <path d="M86 50 L78 74 L94 74 Z" fill="none" stroke="${stroke}" stroke-width="1.4"/>
+              <line x1="44" y1="108" x2="76" y2="108" stroke="${stroke}" stroke-width="1.6"/>`,
+    hanged: `<line x1="30" y1="34" x2="90" y2="34" stroke="${stroke}" stroke-width="1.8"/>
+             <line x1="60" y1="34" x2="60" y2="88" stroke="${stroke}" stroke-width="1.6"/>
+             <polygon points="60,88 42,56 78,56" fill="none" stroke="${stroke}" stroke-width="1.4"/>
+             <circle cx="60" cy="96" r="11" fill="none" stroke="${stroke}" stroke-width="1.5"/>`,
+    death: `<path d="M68 34 A28 28 0 1 0 68 96 A20 20 0 1 1 68 34 Z" fill="none" stroke="${stroke}" stroke-width="1.6"/>
+            <circle cx="76" cy="65" r="8" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+            <path d="M26 108 Q60 92 94 108" fill="none" stroke="${stroke}" stroke-width="1.4"/>`,
+    temperance: `<polygon points="60,28 84,72 36,72" fill="none" stroke="${stroke}" stroke-width="1.5"/>
+                 <polygon points="60,108 84,64 36,64" fill="none" stroke="${stroke}" stroke-width="1.5"/>
+                 <path d="M34 68 Q47 58 60 68 T86 68" fill="none" stroke="${stroke}" stroke-width="1.5"/>`,
+    devil: `<polygon points="60,104 34,42 86,42" fill="none" stroke="${stroke}" stroke-width="1.6"/>
+            <path d="M40 34 Q46 22 52 34 M68 34 Q74 22 80 34" fill="none" stroke="${stroke}" stroke-width="1.5"/>
+            <circle cx="48" cy="84" r="9" fill="none" stroke="${stroke}" stroke-width="1.4"/>
+            <circle cx="72" cy="84" r="9" fill="none" stroke="${stroke}" stroke-width="1.4"/>`,
+    tower: `<rect x="44" y="44" width="32" height="64" fill="none" stroke="${stroke}" stroke-width="1.6"/>
+            <path d="M40 44 L48 32 L60 40 L72 32 L80 44" fill="none" stroke="${stroke}" stroke-width="1.5"/>
+            <polyline points="86,22 64,52 74,56 48,84" fill="none" stroke="${stroke}" stroke-width="1.8"/>`,
+    star: `<polygon points="60,24 66,52 94,58 66,64 60,92 54,64 26,58 54,52" fill="none" stroke="${stroke}" stroke-width="1.6"/>
+           <circle cx="36" cy="36" r="3.5" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+           <circle cx="84" cy="36" r="3.5" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+           <path d="M28 104 Q44 96 60 104 T92 104" fill="none" stroke="${stroke}" stroke-width="1.4"/>`,
+    moon: `<path d="M72 32 A26 26 0 1 0 72 84 A18 18 0 1 1 72 32 Z" fill="none" stroke="${stroke}" stroke-width="1.7"/>
+           <path d="M24 98 Q42 88 60 98 T96 98" fill="none" stroke="${stroke}" stroke-width="1.4"/>
+           <path d="M32 108 Q46 101 60 108 T88 108" fill="none" stroke="${stroke}" stroke-width="1.3"/>`,
+    sun: `<circle cx="60" cy="68" r="18" fill="none" stroke="${stroke}" stroke-width="1.8"/>
+          <circle cx="60" cy="68" r="7" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+          <path d="M60 28v14M60 94v14M20 68h14M86 68h14M32 40l10 10M78 86l10 10M88 40l-10 10M42 86l-10 10" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round"/>`,
+    judgement: `<path d="M60 24 L68 58 L52 58 Z" fill="none" stroke="${stroke}" stroke-width="1.6"/>
+                <line x1="60" y1="58" x2="60" y2="96" stroke="${stroke}" stroke-width="1.6"/>
+                <line x1="46" y1="74" x2="74" y2="74" stroke="${stroke}" stroke-width="1.5"/>
+                <path d="M26 88 Q42 74 60 88 Q78 74 94 88" fill="none" stroke="${stroke}" stroke-width="1.4"/>
+                <path d="M30 104 Q60 92 90 104" fill="none" stroke="${stroke}" stroke-width="1.4"/>`,
+    world: `<ellipse cx="60" cy="68" rx="26" ry="38" fill="none" stroke="${stroke}" stroke-width="1.7"/>
+            <ellipse cx="60" cy="68" rx="16" ry="26" fill="none" stroke="${stroke}" stroke-width="1.2" stroke-dasharray="3 3"/>
+            <circle cx="30" cy="34" r="4" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+            <circle cx="90" cy="34" r="4" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+            <circle cx="30" cy="102" r="4" fill="none" stroke="${stroke}" stroke-width="1.3"/>
+            <circle cx="90" cy="102" r="4" fill="none" stroke="${stroke}" stroke-width="1.3"/>`,
+    // 四元素小阿卡纳专属纹章
+    wands: `<line x1="60" y1="24" x2="60" y2="112" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>
+            <path d="M60 36 C74 30 78 44 60 52 C42 44 46 30 60 36 Z" fill="none" stroke="${stroke}" stroke-width="1.4"/>
+            <path d="M60 66 C76 60 80 74 60 82 C40 74 44 60 60 66 Z" fill="none" stroke="${stroke}" stroke-width="1.4"/>
+            <polygon points="60,18 65,26 60,32 55,26" fill="none" stroke="${stroke}" stroke-width="1.3"/>`,
+    cups: `<path d="M36 38 H84 C84 68 72 78 60 78 C48 78 36 68 36 38 Z" fill="none" stroke="${stroke}" stroke-width="1.8"/>
+           <line x1="60" y1="78" x2="60" y2="104" stroke="${stroke}" stroke-width="1.8"/>
+           <path d="M42 106 Q60 98 78 106 Z" fill="none" stroke="${stroke}" stroke-width="1.6"/>
+           <path d="M44 52 Q52 46 60 52 T76 52" fill="none" stroke="${stroke}" stroke-width="1.3"/>`,
+    swords: `<line x1="60" y1="20" x2="60" y2="108" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>
+             <polygon points="60,16 66,34 60,40 54,34" fill="none" stroke="${stroke}" stroke-width="1.4"/>
+             <path d="M34 80 Q60 72 86 80" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>
+             <circle cx="60" cy="110" r="4.5" fill="none" stroke="${stroke}" stroke-width="1.4"/>`,
+    pentacles: `<circle cx="60" cy="68" r="32" fill="none" stroke="${stroke}" stroke-width="1.8"/>
+                <circle cx="60" cy="68" r="26" fill="none" stroke="${stroke}" stroke-width="1.1"/>
+                <polygon points="60,42 67,62 88,62 71,74 77,94 60,82 43,94 49,74 32,62 53,62" fill="none" stroke="${stroke}" stroke-width="1.5"/>`
+  };
+  const body = motifs[card.emblem] || motifs.star;
+  return `<svg viewBox="0 0 120 136" class="card-emblem-svg" aria-hidden="true">${body}</svg>`;
+};
+
+  </script>
+  <script>
+// 完整 36 张经典雷诺曼神谕牌全集（Lenormand）
+// 特点：直指具体现实事件，擅长双牌/多牌组合串联解读
+
+window.LENORMAND_DECK = [
+  {
+    id: 'len-1', arcana: 'lenormand', suit: 'lenormand', element: '火', numeral: '01',
+    name: '骑士', enName: 'Rider', archetype: '正在赶来的消息与进展', emblem: 'len-1',
+    comboWord: '消息/到来',
+    upright: {
+      keywords: ['新消息', '迅速推进', '新访客', '行动加速'],
+      meaning: '一件你关心的消息、回复或新动向已经在路上了，节奏偏快，很快会有具体反馈落到眼前。',
+      advice: '保持沟通渠道畅通，消息一来顺势接住并立刻回应。'
+    },
+    reversed: {
+      keywords: ['消息延迟', '节奏受阻', '旧事重提', '暂缓出发'],
+      meaning: '期待的回复或进展可能稍微晚到一步，或者半路需要多确认一次细节。',
+      advice: '主动跟进确认节点，别被动干等。'
+    }
+  },
+  {
+    id: 'len-2', arcana: 'lenormand', suit: 'lenormand', element: '土', numeral: '02',
+    name: '四叶草', enName: 'Clover', archetype: '短暂却灵验的小幸运', emblem: 'len-2',
+    comboWord: '轻巧好运',
+    upright: {
+      keywords: ['小确幸', '意外顺手', '短期机会', '轻松过关'],
+      meaning: '眼下藏着一个轻巧的小机会或顺手的好运气，虽不是惊天巨变，却足够帮你把卡住的地方轻松拨开。',
+      advice: '别把机会想太复杂，看到顺手的窗口立刻抓住，过期不候。'
+    },
+    reversed: {
+      keywords: ['错失小机', '运气平平', '略感扫兴', '需靠实力'],
+      meaning: '短期内少了一点白捡的便宜，需要老老实实靠准备去拿结果。',
+      advice: '把精力放在可控动作上，别押注侥幸。'
+    }
+  },
+  {
+    id: 'len-3', arcana: 'lenormand', suit: 'lenormand', element: '水', numeral: '03',
+    name: '船', enName: 'Ship', archetype: '远行过渡与向外探索', emblem: 'len-3',
+    comboWord: '远方/过渡',
+    upright: {
+      keywords: ['跨界拓展', '出行变动', '长线贸易', '离开原地'],
+      meaning: '事情正在从熟悉的小圈子驶向更远的新水域——可能是出差、跨团队合作、换赛道或眼光放长远后的收获。',
+      advice: '顺着向外走的趋势布局，别把自己锁死在原地。'
+    },
+    reversed: {
+      keywords: ['行程改期', '推进缓慢', '思乡恋旧', '暂留港口'],
+      meaning: '向外拓展或变动计划暂时放慢，需要先补给物资、看清风向。',
+      advice: '趁停靠间隙把方案和装备检查妥当再起航。'
+    }
+  },
+  {
+    id: 'len-4', arcana: 'lenormand', suit: 'lenormand', element: '土', numeral: '04',
+    name: '房屋', enName: 'House', archetype: '安稳根基与核心主场', emblem: 'len-4',
+    comboWord: '根基/主场',
+    upright: {
+      keywords: ['稳固基础', '家庭事务', '内部团队', '安全感'],
+      meaning: '重点落在家、固定居所、核心小团队或你最稳固的基本盘上。先守稳内部，外面自然有底气。',
+      advice: '优先照顾好基本盘和身边核心关系，以稳制胜。'
+    },
+    reversed: {
+      keywords: ['内部琐事', '基础松动', '缺乏归属', '环境待整'],
+      meaning: '内部秩序或生活环境有些杂乱，分散了你对外发力的精力。',
+      advice: '先把家里或团队内部的几件基础琐事理顺归位。'
+    }
+  },
+  {
+    id: 'len-5', arcana: 'lenormand', suit: 'lenormand', element: '土', numeral: '05',
+    name: '树', enName: 'Tree', archetype: '扎根生长与身心续航', emblem: 'len-5',
+    comboWord: '长久/健康',
+    upright: {
+      keywords: ['长期积累', '稳健扎根', '身心健康', '慢功出细活'],
+      meaning: '这件事不是一两天的短跑，而是像大树一样需要时间扎根、持续养护的长期课题；同时也提醒关注身体和精力续航。',
+      advice: '放长周期耐心经营，保证睡眠和身体状态，稳步成长最值钱。'
+    },
+    reversed: {
+      keywords: ['精力透支', '成长停滞', '缺乏耐心', '亚健康提醒'],
+      meaning: '近期消耗偏多，根基有点透支，再急着催长反而容易伤元气。',
+      advice: '先给身心补营养、调作息，再谈加速。'
+    }
+  },
+  {
+    id: 'len-6', arcana: 'lenormand', suit: 'lenormand', element: '风', numeral: '06',
+    name: '云', enName: 'Clouds', archetype: '暂时迷雾与尚未明朗', emblem: 'len-6',
+    comboWord: '迷雾/不确定',
+    upright: {
+      keywords: ['信息模糊', '短暂困惑', '拿不准', '天气将转'],
+      meaning: '眼前像蒙了一层低云，关键信息还没完全透明，容易因为看不清全貌而心神不定。好在云终究会散，只是暂时的。',
+      advice: '雾散前先收集确切信息，别在情绪发蒙时拍板不可逆的大事。'
+    },
+    reversed: {
+      keywords: ['拨云见日', '困惑解除', '思路转清', '真相渐显'],
+      meaning: '困扰你一阵的模糊地带正在迅速散开，很快就能看清局面。',
+      advice: '趁着视野转明，把之前搁置的判断补上。'
+    }
+  },
+  {
+    id: 'len-7', arcana: 'lenormand', suit: 'lenormand', element: '火', numeral: '07',
+    name: '蛇', enName: 'Snake', archetype: '曲折绕行与敏锐戒备', emblem: 'len-7',
+    comboWord: '曲折/策略',
+    upright: {
+      keywords: ['绕路推进', '复杂博弈', '保持警觉', '灵活变通'],
+      meaning: '眼前这条路不是直线，中间可能夹杂着竞争、嫉妒、话中有话或必须绕弯解决的复杂环节，需要多长一个心眼。',
+      advice: '重要沟通留证据、多核实动机，用聪明绕行代替天真硬闯。'
+    },
+    reversed: {
+      keywords: ['避开暗坑', '停止纠缠', '化繁为简', '看穿套路'],
+      meaning: '你已经察觉到弯弯绕背后的意图，正好可以顺势抽身、不再被带节奏。',
+      advice: '远离复杂消耗的人和局，走最清爽透明的路径。'
+    }
+  },
+  {
+    id: 'len-8', arcana: 'lenormand', suit: 'lenormand', element: '水', numeral: '08',
+    name: '棺材', enName: 'Coffin', archetype: '彻底收尾与腾空重启', emblem: 'len-8',
+    comboWord: '终结/清空',
+    upright: {
+      keywords: ['阶段完结', '果断止损', '旧案封箱', '腾出位置'],
+      meaning: '某段旧流程、无效方案或耗神状态已经走到终点，需要正式封箱收尾。结束不是失败，而是给新周期清出空间。',
+      advice: '痛快画句号，别再给已经结束的事续费投入精力。'
+    },
+    reversed: {
+      keywords: ['拖延收尾', '不舍放手', '缓慢复苏', '延迟完结'],
+      meaning: '明明知道该结束却迟迟没封口，拖着反而最耗神。',
+      advice: '今天就把最后一个收尾动作做完，早结早轻松。'
+    }
+  },
+  {
+    id: 'len-9', arcana: 'lenormand', suit: 'lenormand', element: '水', numeral: '09',
+    name: '花束', enName: 'Bouquet', archetype: '善意赞美与悦目礼物', emblem: 'len-9',
+    comboWord: '赞誉/礼物',
+    upright: {
+      keywords: ['正面赞赏', '好意邀约', '美感加分', '心情愉悦'],
+      meaning: '非常讨喜的一张牌：容易收获夸奖、惊喜邀约、体面回报或让人眼前一亮的视觉与关系反馈。',
+      advice: '大方展现审美与真诚，也可以主动给重要的人送上一份用心认可。'
+    },
+    reversed: {
+      keywords: ['客套敷衍', '期待略落空', '忽视礼节', '光芒微弱'],
+      meaning: '表面的客气多于实质诚意，或者忽略了呈现上的体面与细节打磨。',
+      advice: '把呈现包装得更精致些，同时看重实际诚意而非客套话。'
+    }
+  },
+  {
+    id: 'len-10', arcana: 'lenormand', suit: 'lenormand', element: '风', numeral: '10',
+    name: '镰刀', enName: 'Scythe', archetype: '快刀斩乱麻的突然切割', emblem: 'len-10',
+    comboWord: '快刀/突断',
+    upright: {
+      keywords: ['果断切割', '突发决定', '迅速收割', '立刻止损'],
+      meaning: '干净利落的一刀：可能是突然到来的转折、必须立刻砍掉的冗余项，或是成熟后迅速收割成果的时刻。',
+      advice: '当断则断，砍掉最拖后腿的那一环，同时防范仓促操作带来的小失误。'
+    },
+    reversed: {
+      keywords: ['犹豫难断', '冲击减轻', '反复修补', '错失切割点'],
+      meaning: '本来一刀能解决的麻烦因为心软拖成了拉锯战。',
+      advice: '别再温和修补无效项，挑一个安全时机干净切掉。'
+    }
+  },
+  {
+    id: 'len-11', arcana: 'lenormand', suit: 'lenormand', element: '火', numeral: '11',
+    name: '鞭子', enName: 'Whip', archetype: '反复打磨与摩擦拉扯', emblem: 'len-11',
+    comboWord: '重复/争执',
+    upright: {
+      keywords: ['反复讨论', '高频磨合', '意见争执', '自我鞭策'],
+      meaning: '同一件事可能要来回拉扯、反复改稿或频繁沟通；如果用得好，这是高强度打磨，用不好就是内耗与争吵。',
+      advice: '把重复沟通收敛成书面清单，别陷入情绪化的来回较劲。'
+    },
+    reversed: {
+      keywords: ['停战缓和', '减少内耗', '放过自己', '结束拉锯'],
+      meaning: '持续的争论或对自己的过度苛责正在降温，局面开始松口。',
+      advice: '顺势休战，把省下来的精力投入更有建设性的地方。'
+    }
+  },
+  {
+    id: 'len-12', arcana: 'lenormand', suit: 'lenormand', element: '风', numeral: '12',
+    name: '鸟', enName: 'Birds', archetype: '高频对话与双边交流', emblem: 'len-12',
+    comboWord: '对话/消息流',
+    upright: {
+      keywords: ['密集沟通', '一对一深聊', '信息交换', '小有紧张'],
+      meaning: '近期沟通、会议、私聊或来回磋商会特别多，关键转机往往就藏在一次坦诚的对话里，但也容易因为信息杂而略显焦虑。',
+      advice: '主动约一次高效的面对面或语音沟通，比发几十条文字消息管用。'
+    },
+    reversed: {
+      keywords: ['沟通减少', '沉默冷场', '流言平息', '懒得解释'],
+      meaning: '你有点不想再反复解释了，话变少反而让思绪清静下来。',
+      advice: '挑选最关键的人把核心点讲透即可，不必向所有人交代。'
+    }
+  },
+  {
+    id: 'len-13', arcana: 'lenormand', suit: 'lenormand', element: '火', numeral: '13',
+    name: '孩子', enName: 'Child', archetype: '小步启程的纯真新事物', emblem: 'len-13',
+    comboWord: '新芽/轻量',
+    upright: {
+      keywords: ['崭新开始', '小体量试水', '单纯好奇', '新人加入'],
+      meaning: '一个体量不大却很有朝气的新事物正在诞生，像刚萌芽的新点子、新项目或毫无包袱的新关系。',
+      advice: '用小步快跑、不怕笨拙的心态去尝试，先跑出第一版再慢慢长大。'
+    },
+    reversed: {
+      keywords: ['略显稚嫩', '考虑欠周', '准备不足', '依赖心重'],
+      meaning: '想法虽新但细节还偏理想化，直接上大场面容易露怯。',
+      advice: '找一位经验老到的人把把关，补齐关键边界条件。'
+    }
+  },
+  {
+    id: 'len-14', arcana: 'lenormand', suit: 'lenormand', element: '风', numeral: '14',
+    name: '狐狸', enName: 'Fox', archetype: '精明务实与职场策略', emblem: 'len-14',
+    comboWord: '精明/工作',
+    upright: {
+      keywords: ['职场策略', '保持精明', '独立判断', '防被画饼'],
+      meaning: '在雷诺曼里，狐狸既代表日常工作与谋生智慧，也提醒你看清表面话术背后的真实利益算盘——聪明护盘很重要。',
+      advice: '保持专业与机警，先算清自己的真实收益，别轻易轻信口头承诺。'
+    },
+    reversed: {
+      keywords: ['识破虚话', '放下算计', '诚实直面', '警惕疲劳'],
+      meaning: '过度防备或算来算去反而很累，现在看清局势后可以回归简单真诚。',
+      advice: '守住底线即可，不必把每个中性动作都当成套路。'
+    }
+  },
+  {
+    id: 'len-15', arcana: 'lenormand', suit: 'lenormand', element: '土', numeral: '15',
+    name: '熊', enName: 'Bear', archetype: '雄厚资源与实力掌控', emblem: 'len-15',
+    comboWord: '实力/掌权',
+    upright: {
+      keywords: ['资源雄厚', '关键领导', '财务实力', '强势护航'],
+      meaning: '指向资金、大资源、有拍板权的关键人物，或你自己稳如泰山的实力与底气。借对靠山或自己果断掌舵都很关键。',
+      advice: '勇敢向能拍板的关键角色争取资源，或者拿出你的底气直接定调。'
+    },
+    reversed: {
+      keywords: ['控制欲强', '压力偏大', '资源受限', '权威施压'],
+      meaning: '可能感受到来自上级、权威或预算收紧带来的压迫感。',
+      advice: '用扎实数据和清晰回报去争取话语权，避免情绪化顶撞。'
+    }
+  },
+  {
+    id: 'len-16', arcana: 'lenormand', suit: 'lenormand', element: '风', numeral: '16',
+    name: '星星', enName: 'Stars', archetype: '清晰蓝图与理想指引', emblem: 'len-16',
+    comboWord: '愿景/明晰',
+    upright: {
+      keywords: ['目标明朗', '灵感高涨', '口碑发亮', '长期好前景'],
+      meaning: '前景清澈、方向很正的一张吉牌！你的愿景和规划正在对齐，也有机会在公开场域或团队里获得不错口碑。',
+      advice: '把长远目标拆成清晰路线图，顺着最让你发亮的方向坚持走下去。'
+    },
+    reversed: {
+      keywords: ['迷失焦点', '自我怀疑', '期待过高', '略显疲惫'],
+      meaning: '方向其实没偏，只是短期杂音太多让你暂时忘了初衷。',
+      advice: '回头看一眼最初定下的北极星指标，把注意力重新拉回主线。'
+    }
+  },
+  {
+    id: 'len-17', arcana: 'lenormand', suit: 'lenormand', element: '水', numeral: '17',
+    name: '鹳', enName: 'Stork', archetype: '正向迁徙与升级迭代', emblem: 'len-17',
+    comboWord: '升级/变动',
+    upright: {
+      keywords: ['良性变动', '版本升级', '状态跃迁', '迎来新阶段'],
+      meaning: '变动正在发生，而且大概率是往更高、更顺的方向迁徙——比如方案升级、岗位变化、环境改善或关系进阶。',
+      advice: '拥抱这次自然迭代，主动顺势调整姿势迎接新阶段。'
+    },
+    reversed: {
+      keywords: ['变化推迟', '抗拒升级', '旧态延续', '过渡偏慢'],
+      meaning: '想要的变化还没立刻落地，或者你还在犹豫要不要迈进新版本。',
+      advice: '先做好切换准备，等条件一齐就能轻盈起飞。'
+    }
+  },
+  {
+    id: 'len-18', arcana: 'lenormand', suit: 'lenormand', element: '土', numeral: '18',
+    name: '狗', enName: 'Dog', archetype: '可靠盟友与长久信任', emblem: 'len-18',
+    comboWord: '盟友/信任',
+    upright: {
+      keywords: ['靠谱伙伴', '真心相助', '忠实支持', '长久互信'],
+      meaning: '你身边有真正信得过、愿意为你兜底或说真话的盟友、同事或朋友。借助彼此信任能省下大量弯路。',
+      advice: '主动向最靠谱的搭档或朋友开口协作，别一个人闷头单干。'
+    },
+    reversed: {
+      keywords: ['信任考验', '疏于联络', '界限模糊', '依赖过重'],
+      meaning: '某段本来很铁的合作或友谊最近沟通少了，或者需要重新对齐边界。',
+      advice: '坦诚聊一聊就能恢复默契，别把沉默误读成疏远。'
+    }
+  },
+  {
+    id: 'len-19', arcana: 'lenormand', suit: 'lenormand', element: '土', numeral: '19',
+    name: '塔', enName: 'Tower', archetype: '大平台制度与独立视野', emblem: 'len-19',
+    comboWord: '机构/边界',
+    upright: {
+      keywords: ['组织平台', '规则流程', '独立思考', '居高俯瞰'],
+      meaning: '不同于塔罗的高塔，雷诺曼的「塔」代表大组织、正式制度、专业壁垒或抽身独处后的全局视野。按规范走能带来长期稳固。',
+      advice: '借力大平台规则把事情立稳，同时留出独立思考的制高点。'
+    },
+    reversed: {
+      keywords: ['流程僵化', '孤立感', '不愿合群', '受制框架'],
+      meaning: '可能觉得大流程太笨重，或者把自己关在象牙塔里太久有点脱离一线体感。',
+      advice: '多走出去听听一线真实反馈，在规则允许的范围内灵活破题。'
+    }
+  },
+  {
+    id: 'len-20', arcana: 'lenormand', suit: 'lenormand', element: '风', numeral: '20',
+    name: '花园', enName: 'Garden', archetype: '公开场域与人脉社交', emblem: 'len-20',
+    comboWord: '公开/社交',
+    upright: {
+      keywords: ['公开亮相', '人脉拓展', '群体氛围', '对外发声'],
+      meaning: '事情适合走向台前——无论是公开汇报、上线发布、社群活动还是扩大社交圈，在开放场域里更容易遇到好回响。',
+      advice: '大方把成果拿出来晒一晒、多去公共场域交流，好机会在人多的地方。'
+    },
+    reversed: {
+      keywords: ['回避社交', '私下处理', '人多嘴杂', '低调收敛'],
+      meaning: '近期不太适合大张旗鼓，私下小范围对齐比公开大讨论更安全高效。',
+      advice: '先小圈子打磨成熟，再决定何时公开亮相。'
+    }
+  },
+  {
+    id: 'len-21', arcana: 'lenormand', suit: 'lenormand', element: '土', numeral: '21',
+    name: '山', enName: 'Mountain', archetype: '硬阻力壁垒与绕道策略', emblem: 'len-21',
+    comboWord: '阻力/延迟',
+    upright: {
+      keywords: ['明显卡点', '进度阻塞', '硬骨头', '需要绕行'],
+      meaning: '前面确实横着一座实打实的阻力或延迟，靠蛮力硬撞山壁只会消耗自己。看清山的边界，找山口绕过去才是上策。',
+      advice: '先拆解卡点是资源、权限还是认知问题，换一条路径或借外力翻越。'
+    },
+    reversed: {
+      keywords: ['阻力松动', '翻过难关', '柳暗花明', '障碍缩小'],
+      meaning: '原本最难啃的硬阻力正在出现松动或找到绕行入口，局面开始回转。',
+      advice: '顺着刚打开的缺口稳步推进，别再被旧困难吓住。'
+    }
+  },
+  {
+    id: 'len-22', arcana: 'lenormand', suit: 'lenormand', element: '风', numeral: '22',
+    name: '十字路口', enName: 'Crossroads', archetype: '分叉抉择与多条出路', emblem: 'len-22',
+    comboWord: '选择/分叉',
+    upright: {
+      keywords: ['关键决策', '多条出路', '自主选择', '方向分化'],
+      meaning: '你正站在清晰的分岔口，手里不止一条路可走。拖延决定本身也是一种消耗，明确选定一条路后局势才会立刻明朗。',
+      advice: '列清每个选项最看重的一条标准，果断选定方向并全力投入。'
+    },
+    reversed: {
+      keywords: ['优柔寡断', '逃避表态', '路径收敛', '反复摇摆'],
+      meaning: '在几个备选之间来回横跳太久，精力都花在了纠结而不是赶路上。',
+      advice: '哪怕先试走一小段，也比永远站在路口原地打转强。'
+    }
+  },
+  {
+    id: 'len-23', arcana: 'lenormand', suit: 'lenormand', element: '土', numeral: '23',
+    name: '老鼠', enName: 'Mice', archetype: '隐性消耗与细节漏洞', emblem: 'len-23',
+    comboWord: '消耗/细节漏',
+    upright: {
+      keywords: ['细碎消耗', '隐形压力', '小漏洞', '精力流失'],
+      meaning: '不是惊天危机，而是像小老鼠一点点啃食粮仓一样——琐事、拖延、隐形焦虑或不起眼的小漏洞正在悄悄吃掉你的时间与成果。',
+      advice: '立刻堵住一两个最耗神的琐碎漏点，做减法比拼命开源更立竿见影。'
+    },
+    reversed: {
+      keywords: ['止住损耗', '漏洞修复', '压力减轻', '找回状态'],
+      meaning: '此前悄悄折磨你的细碎消耗正在被发现并堵上，精力开始回流。',
+      advice: '把刚堵上的洞顺手立成规矩，防止同类琐事再回来啃你。'
+    }
+  },
+  {
+    id: 'len-24', arcana: 'lenormand', suit: 'lenormand', element: '水', numeral: '24',
+    name: '心', enName: 'Heart', archetype: '真挚热爱与温暖情感', emblem: 'len-24',
+    comboWord: '真心/热爱',
+    upright: {
+      keywords: ['真心喜爱', '感情升温', '热情投入', '温暖善意'],
+      meaning: '极暖的一张牌：感情方面指向真诚心意与甜蜜互动，工作方面说明你对这件事发自内心的热爱与投入能打动人心。',
+      advice: '多听从真心热爱的方向，用真诚代替算计，回应会非常温暖。'
+    },
+    reversed: {
+      keywords: ['情绪敏感', '有所保留', '热情暂退', '需要哄自己'],
+      meaning: '心里有一点小委屈或防御，不敢把真心全摊出来。',
+      advice: '先照顾好自己的情绪温度，不必强装潇洒。'
+    }
+  },
+  {
+    id: 'len-25', arcana: 'lenormand', suit: 'lenormand', element: '土', numeral: '25',
+    name: '戒指', enName: 'Ring', archetype: '正式承诺与长期契约', emblem: 'len-25',
+    comboWord: '契约/绑定',
+    upright: {
+      keywords: ['正式签约', '长期合作', '稳定承诺', '形成闭环'],
+      meaning: '指向白纸黑字的协议、正式确立的关系、深度绑定合作或一个完整闭环的达成，代表长久与郑重。',
+      advice: '把关键共识落成明确约定或里程碑，稳步兑现承诺会带来复利。'
+    },
+    reversed: {
+      keywords: ['协议反复', '循环打转', '承诺待定', '解除旧约'],
+      meaning: '合作条款或关系约定还有松动之处，或者陷入了某个重复循环里。',
+      advice: '签约或深度绑定前再仔细核对权责，别签让自己别扭的条约。'
+    }
+  },
+  {
+    id: 'len-26', arcana: 'lenormand', suit: 'lenormand', element: '风', numeral: '26',
+    name: '书', enName: 'Book', archetype: '未知信息与深度钻研', emblem: 'len-26',
+    comboWord: '秘辛/学习',
+    upright: {
+      keywords: ['尚未揭晓', '深度学习', '专业积累', '暗藏资料'],
+      meaning: '台面下还有你尚未读到的那一页：既可能代表隐藏信息即将揭晓，也强烈提示通过调研、学习与沉淀专业知识来破局。',
+      advice: '先别急着下结论，沉下心把关键资料和底层逻辑摸透，答案在书里。'
+    },
+    reversed: {
+      keywords: ['秘密公开', '真相曝光', '学以致用', '不再藏拙'],
+      meaning: '原本合上的书页正在摊开，隐藏信息浮出水面，也是把积累拿出来用的时候。',
+      advice: '坦然面对公开的信息，大方亮出你的专业功底。'
+    }
+  },
+  {
+    id: 'len-27', arcana: 'lenormand', suit: 'lenormand', element: '风', numeral: '27',
+    name: '信', enName: 'Letter', archetype: '书面文件与正式通知', emblem: 'len-27',
+    comboWord: '文档/通知',
+    upright: {
+      keywords: ['书面消息', '文档方案', '正式通知', '邮件回复'],
+      meaning: '重点落在一份具体文件、消息通知、合同文本、提案或邮件往来上——写清、发准、留痕就能推开局面。',
+      advice: '把模糊口头沟通转成一页清晰的书面纪要或方案发出去，效率立升。'
+    },
+    reversed: {
+      keywords: ['漏看信息', '文案偏差', '回复延误', '表达含糊'],
+      meaning: '文档措辞或消息传达可能出现小误读，或者某个重要通知被遗漏在角落。',
+      advice: '把近期关键消息和文档细节再核对一遍，避免文字歧义。'
+    }
+  },
+  {
+    id: 'len-28', arcana: 'lenormand', suit: 'lenormand', element: '火', numeral: '28',
+    name: '绅士', enName: 'Man', archetype: '理性主动的关键人物', emblem: 'len-28',
+    comboWord: '阳性能量/关键人',
+    upright: {
+      keywords: ['关键人物', '理性主动', '直接推进', '当事人视角'],
+      meaning: '代表你自身或局面里一位偏理性、直接、有行动力的重要人物（常见为男性角色或主导推进的一方）。看它身边的牌就能读出对方的态度与动向。',
+      advice: '以干脆、逻辑清晰、直接解决问题的方式互动，效率最高。'
+    },
+    reversed: {
+      keywords: ['略显被动', '不够坦率', '节奏拖沓', '缺乏主动'],
+      meaning: '关键角色暂时态度不明或行动力偏弱，推进缺少主心骨。',
+      advice: '由你先给出明确方案和截止点，帮对方降低决策门槛。'
+    }
+  },
+  {
+    id: 'len-29', arcana: 'lenormand', suit: 'lenormand', element: '水', numeral: '29',
+    name: '淑女', enName: 'Woman', archetype: '细腻敏锐的关键人物', emblem: 'len-29',
+    comboWord: '阴性能量/关键人',
+    upright: {
+      keywords: ['关键人物', '直觉细腻', '柔韧沟通', '当事人视角'],
+      meaning: '代表你自身或局面中一位感知敏锐、重视体验与细节的重要人物（常见为女性角色或以柔克刚的一方）。它相邻的牌往往揭示核心情绪与真实诉求。',
+      advice: '多留意情绪温度与细节质感，用温和而有分寸的沟通促成共识。'
+    },
+    reversed: {
+      keywords: ['思虑过重', '情绪内收', '表达含蓄', '顾虑较多'],
+      meaning: '想法细腻但不太愿意直说，容易把真实诉求藏在委婉措辞后面。',
+      advice: '多给一点耐心和倾听空间，让真实想法自然说出来。'
+    }
+  },
+  {
+    id: 'len-30', arcana: 'lenormand', suit: 'lenormand', element: '土', numeral: '30',
+    name: '百合', enName: 'Lilies', archetype: '成熟笃定与从容长久', emblem: 'len-30',
+    comboWord: '成熟/平和',
+    upright: {
+      keywords: ['资深沉淀', '平和体面', '长辈贵人', '慢而稳妥'],
+      meaning: '像历经时光沉淀的优雅与从容：指向成熟经验、资深前辈的助力、长远体面的关系，以及不疾不徐的稳健推进。',
+      advice: '沉住气，不争一时快慢；向资深前辈请教或拿出你的专业定力，局面会很体面。'
+    },
+    reversed: {
+      keywords: ['略显倦怠', '步子太慢', '保守沉闷', '缺乏火花'],
+      meaning: '追求稳妥过头显得有点缺少活力，或者对现状提不起新热情。',
+      advice: '在稳妥的底盘上加入一点新鲜尝试，打破沉闷。'
+    }
+  },
+  {
+    id: 'len-31', arcana: 'lenormand', suit: 'lenormand', element: '火', numeral: '31',
+    name: '太阳', enName: 'Sun', archetype: '高能胜出与全面明朗', emblem: 'len-31',
+    comboWord: '大吉/成功',
+    upright: {
+      keywords: ['圆满成功', '能量饱满', '真相大白', '亮眼结果'],
+      meaning: '雷诺曼全集里能量最强的吉牌之一！意味着清晰、成功、高光表现和压倒性的正向结果，甚至能大大削弱相邻负面牌的寒意。',
+      advice: '放开手脚大胆去做、大方展示成果，当前顺风非常明显。'
+    },
+    reversed: {
+      keywords: ['小幅延期', '光芒略收', '劳累微倦', '结果仍正'],
+      meaning: '大方向依旧向好，只是成功兑现稍微慢半拍，或你因劳累没完全享受到喜悦。',
+      advice: '稳住体能再坚持一下，亮光很快就会完全照出来。'
+    }
+  },
+  {
+    id: 'len-32', arcana: 'lenormand', suit: 'lenormand', element: '水', numeral: '32',
+    name: '月亮', enName: 'Moon', archetype: '口碑声望与创意直觉', emblem: 'len-32',
+    comboWord: '声望/灵感',
+    upright: {
+      keywords: ['行业口碑', '创意出彩', '直觉敏锐', '被看见'],
+      meaning: '不同于塔罗的月亮，雷诺曼里的「月亮」主掌**声誉、认可、创作灵感与深层情感共鸣**——你的好作品或用心付出很容易赢得口碑。',
+      advice: '相信你的创意直觉，好好经营个人口碑与作品质感，会有很棒的回响。'
+    },
+    reversed: {
+      keywords: ['情绪波动', '在意评价', '灵感暂歇', '自我怀疑'],
+      meaning: '近期容易因为外界评价起伏而影响自信，灵感也略微卡壳。',
+      advice: '暂时远离评价焦虑，回归安静创作与休息，灵气很快回流。'
+    }
+  },
+  {
+    id: 'len-33', arcana: 'lenormand', suit: 'lenormand', element: '风', numeral: '33',
+    name: '钥匙', enName: 'Key', archetype: '关键解法与命中注定之门', emblem: 'len-33',
+    comboWord: '关键/解锁',
+    upright: {
+      keywords: ['核心解法', '必然突破', '关键线索', '打开新门'],
+      meaning: '极有分量的一张牌！说明这件事的破局点已经握在你手里，而且往往指向**确定性很高的关键转折**——紧挨着「钥匙」的那张牌，就是最重要的胜负手。',
+      advice: '盯紧最核心的那个关键节点一击解锁，别把时间分散在边缘环节。'
+    },
+    reversed: {
+      keywords: ['暂未配齐', '钥匙在手未用', '小卡锁孔', '还差一环'],
+      meaning: '解法其实离你很近，只是还没找到对准锁孔的角度，或者迟迟没拧下去。',
+      advice: '换个切入点再试一次，你已经站在门口了。'
+    }
+  },
+  {
+    id: 'len-34', arcana: 'lenormand', suit: 'lenormand', element: '水', numeral: '34',
+    name: '鱼', enName: 'Fish', archetype: '丰沛现金流与自由流动', emblem: 'len-34',
+    comboWord: '财富/流动',
+    upright: {
+      keywords: ['财务流动', '商业机会', '资源充沛', '自由灵活'],
+      meaning: '雷诺曼里最经典的商业、财运与资源流动之牌：代表资金、业务增量、多方资源与灵活自如的运作空间。',
+      advice: '顺应市场和资源流动，保持灵活思维，非常适合谈业务、理财务或拓展副线。'
+    },
+    reversed: {
+      keywords: ['周转略紧', '开支偏散', '变现放缓', '需理账目'],
+      meaning: '资源或资金流动性暂时偏缓，或者花销与投入略显分散。',
+      advice: '先盘清楚现金流和核心投入产出，收紧低效流出。'
+    }
+  },
+  {
+    id: 'len-35', arcana: 'lenormand', suit: 'lenormand', element: '土', numeral: '35',
+    name: '锚', enName: 'Anchor', archetype: '尘埃落定与长期扎稳', emblem: 'len-35',
+    comboWord: '稳定/扎根',
+    upright: {
+      keywords: ['稳稳落地', '长期职业', '安全可靠', '坚守目标'],
+      meaning: '风浪过后稳稳抛锚：代表事业或关系进入可预期、踏实、长期稳固的状态，坚持耕耘会带来极强安全感。',
+      advice: '锚定你的长期核心阵地，踏实推进，不必被短期风浪带偏。'
+    },
+    reversed: {
+      keywords: ['起锚变动', '原地困守', '执念过重', '渴望自由'],
+      meaning: '要么你正准备起锚离开一个不再适合的旧港湾，要么抓得太死反而失了灵动。',
+      advice: '检查一下脚下的锚是在保护你，还是在拖住你不敢前进。'
+    }
+  },
+  {
+    id: 'len-36', arcana: 'lenormand', suit: 'lenormand', element: '火', numeral: '36',
+    name: '十字架', enName: 'Cross', archetype: '重要课题与必经担当', emblem: 'len-36',
+    comboWord: '重担/课题',
+    upright: {
+      keywords: ['核心课题', '重任在肩', '必须面对', '深刻历练'],
+      meaning: '雷诺曼的收官大牌，代表一件绕不过去、分量很重的责任或人生功课。它确实带来压力，但扛过去之后往往伴随着极大的成长与蜕变。',
+      advice: '不再回避眼下最重的那件事，拆小步直面解决，翻过去就彻底海阔天空。'
+    },
+    reversed: {
+      keywords: ['重担减轻', '走出低潮', '释然放下', '不再硬扛'],
+      meaning: '压在肩头最沉的一块石头正在慢慢卸下，你不必再一个人背负不该由你背的包袱。',
+      advice: '分清哪些责任属于你、哪些不属于，趁势给自己减负。'
+    }
+  }
+];
+
+// 36 张雷诺曼极简金色线条 SVG 徽章
+window.getLenormandEmblemSVG = function (card) {
+  const s = 'currentColor';
+  const icons = {
+    'len-1': `<path d="M28 96 L52 60 L74 52 L88 38" fill="none" stroke="${s}" stroke-width="1.8" stroke-linecap="round"/><polyline points="72,38 88,38 88,54" fill="none" stroke="${s}" stroke-width="1.8"/><circle cx="44" cy="96" r="10" fill="none" stroke="${s}" stroke-width="1.5"/>`,
+    'len-2': `<circle cx="60" cy="52" r="12" fill="none" stroke="${s}" stroke-width="1.6"/><circle cx="46" cy="66" r="12" fill="none" stroke="${s}" stroke-width="1.6"/><circle cx="74" cy="66" r="12" fill="none" stroke="${s}" stroke-width="1.6"/><circle cx="60" cy="80" r="12" fill="none" stroke="${s}" stroke-width="1.6"/><path d="M60 92 Q60 108 48 114" fill="none" stroke="${s}" stroke-width="1.6"/>`,
+    'len-3': `<polygon points="60,26 60,82 88,82" fill="none" stroke="${s}" stroke-width="1.6"/><polygon points="56,38 56,82 34,82" fill="none" stroke="${s}" stroke-width="1.4"/><path d="M26 88 H94 L82 104 H38 Z" fill="none" stroke="${s}" stroke-width="1.7"/><path d="M22 112 Q41 106 60 112 T98 112" fill="none" stroke="${s}" stroke-width="1.3"/>`,
+    'len-4': `<polyline points="26,64 60,32 94,64" fill="none" stroke="${s}" stroke-width="1.8"/><rect x="36" y="64" width="48" height="42" fill="none" stroke="${s}" stroke-width="1.6"/><rect x="52" y="80" width="16" height="26" fill="none" stroke="${s}" stroke-width="1.4"/>`,
+    'len-5': `<circle cx="60" cy="54" r="24" fill="none" stroke="${s}" stroke-width="1.6"/><line x1="60" y1="62" x2="60" y2="108" stroke="${s}" stroke-width="2"/><path d="M60 76 L46 64 M60 72 L74 60 M42 108 H78" stroke="${s}" stroke-width="1.5"/>`,
+    'len-6': `<path d="M36 86 H84 A14 14 0 0 0 82 58 A20 20 0 0 0 44 54 A16 16 0 0 0 36 86 Z" fill="none" stroke="${s}" stroke-width="1.7"/><line x1="36" y1="98" x2="84" y2="98" stroke="${s}" stroke-width="1.2" stroke-dasharray="4 4"/>`,
+    'len-7': `<path d="M44 106 C30 92 86 86 76 68 C66 52 34 52 46 36 C54 26 74 28 78 38" fill="none" stroke="${s}" stroke-width="1.8" stroke-linecap="round"/><circle cx="78" cy="38" r="3" fill="${s}"/>`,
+    'len-8': `<polygon points="46,28 74,28 84,54 70,110 50,110 36,54" fill="none" stroke="${s}" stroke-width="1.7"/><line x1="60" y1="46" x2="60" y2="86" stroke="${s}" stroke-width="1.3"/><line x1="48" y1="60" x2="72" y2="60" stroke="${s}" stroke-width="1.3"/>`,
+    'len-9': `<circle cx="60" cy="46" r="10" fill="none" stroke="${s}" stroke-width="1.5"/><circle cx="44" cy="56" r="9" fill="none" stroke="${s}" stroke-width="1.5"/><circle cx="76" cy="56" r="9" fill="none" stroke="${s}" stroke-width="1.5"/><path d="M46 66 L60 106 L74 66" fill="none" stroke="${s}" stroke-width="1.5"/><line x1="50" y1="88" x2="70" y2="88" stroke="${s}" stroke-width="1.5"/>`,
+    'len-10': `<path d="M40 34 Q82 28 90 54 Q66 50 48 56" fill="none" stroke="${s}" stroke-width="1.8"/><line x1="44" y1="36" x2="54" y2="110" stroke="${s}" stroke-width="1.8" stroke-linecap="round"/>`,
+    'len-11': `<line x1="34" y1="104" x2="72" y2="34" stroke="${s}" stroke-width="1.8"/><line x1="86" y1="104" x2="48" y2="34" stroke="${s}" stroke-width="1.8"/><path d="M66 44 Q86 48 82 64" fill="none" stroke="${s}" stroke-width="1.4"/>`,
+    'len-12': `<path d="M28 66 Q44 46 60 66 Q76 46 92 66" fill="none" stroke="${s}" stroke-width="1.8"/><path d="M36 86 Q48 72 60 86 Q72 72 84 86" fill="none" stroke="${s}" stroke-width="1.4"/>`,
+    'len-13': `<circle cx="60" cy="54" r="16" fill="none" stroke="${s}" stroke-width="1.6"/><polygon points="60,26 64,34 60,40 56,34" fill="none" stroke="${s}" stroke-width="1.3"/><path d="M40 104 Q60 76 80 104" fill="none" stroke="${s}" stroke-width="1.6"/>`,
+    'len-14': `<polygon points="34,42 48,66 36,66" fill="none" stroke="${s}" stroke-width="1.5"/><polygon points="86,42 72,66 84,66" fill="none" stroke="${s}" stroke-width="1.5"/><polygon points="36,66 84,66 60,104" fill="none" stroke="${s}" stroke-width="1.7"/><circle cx="60" cy="96" r="3" fill="${s}"/>`,
+    'len-15': `<circle cx="40" cy="44" r="8" fill="none" stroke="${s}" stroke-width="1.5"/><circle cx="80" cy="44" r="8" fill="none" stroke="${s}" stroke-width="1.5"/><circle cx="60" cy="70" r="26" fill="none" stroke="${s}" stroke-width="1.7"/><circle cx="60" cy="78" r="8" fill="none" stroke="${s}" stroke-width="1.4"/>`,
+    'len-16': `<polygon points="60,26 67,56 96,64 67,72 60,102 53,72 24,64 53,56" fill="none" stroke="${s}" stroke-width="1.7"/><circle cx="38" cy="38" r="3" fill="${s}"/><circle cx="84" cy="92" r="3" fill="${s}"/>`,
+    'len-17': `<path d="M26 78 Q52 46 92 44 Q72 68 62 96" fill="none" stroke="${s}" stroke-width="1.7"/><path d="M46 66 L76 88" stroke="${s}" stroke-width="1.4"/>`,
+    'len-18': `<path d="M36 48 L48 34 L56 50 H64 L72 34 L84 48 L78 96 Q60 108 42 96 Z" fill="none" stroke="${s}" stroke-width="1.6"/><circle cx="60" cy="78" r="4" fill="none" stroke="${s}" stroke-width="1.4"/>`,
+    'len-19': `<rect x="44" y="38" width="32" height="68" fill="none" stroke="${s}" stroke-width="1.7"/><path d="M40 38 V28 H50 V34 H56 V28 H64 V34 H70 V28 H80 V38" fill="none" stroke="${s}" stroke-width="1.5"/><line x1="36" y1="106" x2="84" y2="106" stroke="${s}" stroke-width="1.7"/>`,
+    'len-20': `<circle cx="60" cy="68" r="30" fill="none" stroke="${s}" stroke-width="1.5"/><circle cx="60" cy="68" r="14" fill="none" stroke="${s}" stroke-width="1.5"/><line x1="60" y1="38" x2="60" y2="98" stroke="${s}" stroke-width="1.2"/><line x1="30" y1="68" x2="90" y2="68" stroke="${s}" stroke-width="1.2"/>`,
+    'len-21': `<polygon points="22,102 54,40 86,102" fill="none" stroke="${s}" stroke-width="1.7"/><polyline points="68,70 82,48 100,102 82,102" fill="none" stroke="${s}" stroke-width="1.5"/>`,
+    'len-22': `<line x1="60" y1="108" x2="60" y2="66" stroke="${s}" stroke-width="1.9"/><line x1="60" y1="66" x2="32" y2="34" stroke="${s}" stroke-width="1.8"/><line x1="60" y1="66" x2="88" y2="34" stroke="${s}" stroke-width="1.8"/><polyline points="32,48 32,34 46,34" fill="none" stroke="${s}" stroke-width="1.6"/><polyline points="74,34 88,34 88,48" fill="none" stroke="${s}" stroke-width="1.6"/>`,
+    'len-23': `<ellipse cx="60" cy="72" rx="24" ry="16" fill="none" stroke="${s}" stroke-width="1.6"/><circle cx="44" cy="54" r="7" fill="none" stroke="${s}" stroke-width="1.4"/><path d="M84 72 Q98 76 92 94" fill="none" stroke="${s}" stroke-width="1.5"/>`,
+    'len-24': `<path d="M60 102 C30 80 28 52 44 42 C53 36 60 46 60 46 C60 46 67 36 76 42 C92 52 90 80 60 102 Z" fill="none" stroke="${s}" stroke-width="1.8"/>`,
+    'len-25': `<circle cx="60" cy="74" r="24" fill="none" stroke="${s}" stroke-width="1.9"/><polygon points="60,32 70,44 60,52 50,44" fill="none" stroke="${s}" stroke-width="1.6"/>`,
+    'len-26': `<rect x="34" y="34" width="52" height="68" rx="4" fill="none" stroke="${s}" stroke-width="1.7"/><line x1="46" y1="34" x2="46" y2="102" stroke="${s}" stroke-width="1.4"/><line x1="56" y1="54" x2="76" y2="54" stroke="${s}" stroke-width="1.3"/><line x1="56" y1="68" x2="76" y2="68" stroke="${s}" stroke-width="1.3"/>`,
+    'len-27': `<rect x="28" y="44" width="64" height="48" rx="3" fill="none" stroke="${s}" stroke-width="1.7"/><polyline points="28,44 60,72 92,44" fill="none" stroke="${s}" stroke-width="1.6"/>`,
+    'len-28': `<circle cx="56" cy="76" r="20" fill="none" stroke="${s}" stroke-width="1.7"/><line x1="70" y1="62" x2="90" y2="42" stroke="${s}" stroke-width="1.7"/><polyline points="76,42 90,42 90,56" fill="none" stroke="${s}" stroke-width="1.7"/>`,
+    'len-29': `<circle cx="60" cy="56" r="20" fill="none" stroke="${s}" stroke-width="1.7"/><line x1="60" y1="76" x2="60" y2="108" stroke="${s}" stroke-width="1.7"/><line x1="46" y1="94" x2="74" y2="94" stroke="${s}" stroke-width="1.7"/>`,
+    'len-30': `<path d="M60 28 C72 48 72 68 60 84 C48 68 48 48 60 28 Z" fill="none" stroke="${s}" stroke-width="1.6"/><path d="M60 84 C42 74 32 58 34 42 C48 50 56 66 60 84 Z" fill="none" stroke="${s}" stroke-width="1.4"/><path d="M60 84 C78 74 88 58 86 42 C72 50 64 66 60 84 Z" fill="none" stroke="${s}" stroke-width="1.4"/><line x1="60" y1="84" x2="60" y2="108" stroke="${s}" stroke-width="1.6"/>`,
+    'len-31': `<circle cx="60" cy="68" r="18" fill="none" stroke="${s}" stroke-width="1.8"/><path d="M60 26v14M60 96v14M18 68h14M88 68h14M32 40l10 10M78 86l10 10M88 40l-10 10M42 86l-10 10" stroke="${s}" stroke-width="1.5" stroke-linecap="round"/>`,
+    'len-32': `<path d="M72 34 A26 26 0 1 0 72 96 A18 18 0 1 1 72 34 Z" fill="none" stroke="${s}" stroke-width="1.8"/>`,
+    'len-33': `<circle cx="46" cy="54" r="16" fill="none" stroke="${s}" stroke-width="1.8"/><line x1="58" y1="66" x2="90" y2="98" stroke="${s}" stroke-width="1.9"/><line x1="76" y1="84" x2="86" y2="74" stroke="${s}" stroke-width="1.7"/><line x1="84" y1="92" x2="94" y2="82" stroke="${s}" stroke-width="1.7"/>`,
+    'len-34': `<path d="M28 68 Q56 40 84 68 Q56 96 28 68 Z" fill="none" stroke="${s}" stroke-width="1.7"/><polyline points="84,68 98,54 98,82 84,68" fill="none" stroke="${s}" stroke-width="1.6"/><circle cx="44" cy="66" r="2.5" fill="${s}"/>`,
+    'len-35': `<circle cx="60" cy="36" r="8" fill="none" stroke="${s}" stroke-width="1.6"/><line x1="60" y1="44" x2="60" y2="102" stroke="${s}" stroke-width="1.9"/><line x1="42" y1="58" x2="78" y2="58" stroke="${s}" stroke-width="1.7"/><path d="M32 82 A28 28 0 0 0 88 82" fill="none" stroke="${s}" stroke-width="1.8"/>`,
+    'len-36': `<line x1="60" y1="26" x2="60" y2="110" stroke="${s}" stroke-width="2"/><line x1="34" y1="54" x2="86" y2="54" stroke="${s}" stroke-width="2"/><circle cx="60" cy="54" r="10" fill="none" stroke="${s}" stroke-width="1.2"/>`
+  };
+  return `<svg viewBox="0 0 120 136" class="card-emblem-svg" aria-hidden="true">${icons[card.emblem] || icons['len-16']}</svg>`;
+};
+
+  </script>
+  <script>
+// 5 大主流牌组体系 + 6 大场景 42 个高频问题 + 13 种经典牌阵及自定义组合 + 完整占卜百科
+
+window.TAROT_SYSTEM = {
+  // ==================== 5 大主流牌组 ====================
+  decks: [
+    {
+      id: 'waite',
+      name: '韦特塔罗',
+      short: '韦特',
+      count: 78,
+      defaultReversed: true,
+      origin: '1909 年英国黄金黎明体系（Rider-Waite-Smith）',
+      style: '叙事直观 · 全能通用',
+      bestFor: '事业项目、感情关系、日常抉择与自我梳理，最适合大多数场景。',
+      lensNote: '重画面情境与因果故事线，正逆位平衡可读。',
+      readingTip: '先看大阿卡纳占比定基调，再看四元素（火行动力 / 水情感 / 风思辨 / 土现实）分布。'
+    },
+    {
+      id: 'marseille',
+      name: '马赛古塔罗',
+      short: '马赛',
+      count: 78,
+      defaultReversed: true,
+      origin: '15–17 世纪法国与北意古典木刻体系（Tarot de Marseille）',
+      style: '古典结构 · 直指本质',
+      bestFor: '客观局势判断、现实结构拆解、去情绪化看真相。',
+      lensNote: '沿用古典序位（正义 VIII、力量 XI），强调数字律动与牌面呼应。',
+      readingTip: '少做情绪过度脑补，关注牌面数字递进（1 起步 → 5 变动 → 10 完结）与正反制衡。'
+    },
+    {
+      id: 'thoth',
+      name: '托特塔罗',
+      short: '托特',
+      count: 78,
+      defaultReversed: false,
+      origin: '20 世纪克劳利与芙烈达·哈里斯共创（Thoth Tarot）',
+      style: '潜意识深潜 · 破局蜕变',
+      bestFor: '深度卡点剖析、重大转型、自我潜意识觉察与突破瓶颈。',
+      lensNote: '采用托特经典名录（调节 / 欲望 / 艺术 / 永劫 / 宇宙；宫廷为骑士/王后/王子/公主），默认以正位多面性直读。',
+      readingTip: '托特传统不强求逆位，而看每张牌与相邻牌的元素相生相克（强弱转化）。'
+    },
+    {
+      id: 'major',
+      name: '大阿卡纳秘仪',
+      short: '大阿卡纳',
+      count: 22,
+      defaultReversed: true,
+      origin: '塔罗 22 张核心主牌（愚者 0 至 世界 XXI）',
+      style: '人生主题 · 重大转折',
+      bestFor: '长期方向、重大人生选择、年度/季度核心课题，过滤琐碎杂音。',
+      lensNote: '仅保留 22 张象征原型主牌，每一张都指向高维主题。',
+      readingTip: '适合 1–5 张精炼牌阵，把焦点放在「当下处在人生哪一幕」。'
+    },
+    {
+      id: 'lenormand',
+      name: '雷诺曼神谕',
+      short: '雷诺曼',
+      count: 36,
+      defaultReversed: false,
+      origin: '19 世纪欧洲经典日常占卜体系（Petit Lenormand）',
+      style: '事件预测 · 双牌组合',
+      bestFor: '具体现实事件进展、消息/合作/财运走向、九宫格全景推演。',
+      lensNote: '36 张生活意象牌，核心精髓是「相邻两张牌组成主谓短语」直白读出事件。',
+      readingTip: '雷诺曼传统以正位直读为主，重点看相邻牌组合词与「钥匙 / 太阳 / 骑士」的落点。'
+    }
+  ],
+
+  // 托特 & 马赛专属大牌/宫廷牌名称映射
+  thothNameMap: {
+    'major-8': { name: '欲望', numeral: 'XI', archetype: '掌控内在原力与无畏热忱' },
+    'major-11': { name: '调节', numeral: 'VIII', archetype: '宇宙级精准校准与平衡' },
+    'major-14': { name: '艺术', numeral: 'XIV', archetype: '对立融合的炼金跃升' },
+    'major-20': { name: '永劫', numeral: 'XX', archetype: '跳脱旧范式的时代新生' },
+    'major-21': { name: '宇宙', numeral: 'XXI', archetype: '物质与意识的完整闭环' }
+  },
+  marseilleOrderMap: {
+    'major-8': { numeral: 'XI', name: '力量（古序 XI）' },
+    'major-11': { numeral: 'VIII', name: '正义（古序 VIII）' },
+    'major-5': { name: '教皇（圣座）' },
+    'major-2': { name: '女教皇' }
+  },
+
+  // ==================== 6 大问题场景 & 42 个精选问题 ====================
+  scenarios: [
+    {
+      id: 'career',
+      name: '事业项目',
+      domainFocus: '推进节奏、方案定调、跨方协同与职场机会',
+      recommendedSpreads: ['career5', 'challenge3', 'single', 'horseshoe7'],
+      questions: [
+        '眼下工作/项目推进最大的卡点与突破口是什么？',
+        '接下来一个月，我在工作上最该聚焦哪件事？',
+        '这个新方案/新方向值不值得我投入主力去做？',
+        '近期团队协作或上下游对齐里，我忽略了什么关键点？',
+        '未来一个季度，我的职业发展有什么新窗口或转机？',
+        '现在适不适合主动争取晋升、换岗或更大职责？',
+        '如何打破眼下的职场倦怠，重新找回推进掌控感？'
+      ]
+    },
+    {
+      id: 'love',
+      name: '感情关系',
+      domainFocus: '双方心意、沟通频率、关系阻碍与相处方向',
+      recommendedSpreads: ['venus5', 'challenge3', 'time3', 'single'],
+      questions: [
+        '这段关系接下来怎么相处会更轻松顺畅？',
+        '对方目前对我的真实态度与心里顾虑是什么？',
+        '我们之间目前最大的沟通卡点在哪里，如何破冰？',
+        '近期我的感情状态与桃花契机整体如何？',
+        '在这段关系里，我该更主动一点还是留出空间？',
+        '一段让人内耗的关系，我是该继续磨合还是果断止损？',
+        '如何看清彼此的长期契合度与未来走向？'
+      ]
+    },
+    {
+      id: 'choice',
+      name: '重大抉择',
+      domainFocus: '多路径对比、隐性代价、长期复利与取舍标准',
+      recommendedSpreads: ['choice3', 'choice5', 'celtic10', 'single'],
+      questions: [
+        '面对手头两个选项，选 A 还是选 B 更适合现阶段的我？',
+        '这个重要决定里，我最容易低估的隐性代价是什么？',
+        '如果我选择跳出舒适圈，接下来会面临怎样的局面？',
+        '现在是果断拍板的时机，还是再观察一段更稳妥？',
+        '留守现状继续深耕 vs 切换新赛道，哪条路后劲更足？',
+        '做这个选择前，我还缺哪一块最关键的信息拼图？',
+        '怎样权衡短期收益与长期成长，才能不后悔？'
+      ]
+    },
+    {
+      id: 'wealth',
+      name: '财富资源',
+      domainFocus: '收入机会、投入产出、资源配置与风险防线',
+      recommendedSpreads: ['wealth5', 'challenge3', 'grid9', 'single'],
+      questions: [
+        '近期我的财务与资源流向整体趋势如何？',
+        '眼下有没有被我忽略的增收机会或副业契机？',
+        '这笔重要投入/合作，现实回报与潜在风险怎么看？',
+        '最近在时间或金钱上，最需要堵住哪一类消耗漏洞？',
+        '接下来三个月，该偏保守守成还是适度加码布局？',
+        '如何更有效地撬动手头现有资源，拿到实际收益？'
+      ]
+    },
+    {
+      id: 'self',
+      name: '自我成长',
+      domainFocus: '内在觉察、精力分配、思维盲区与阶段跃迁',
+      recommendedSpreads: ['mind3', 'elements4', 'celtic10', 'single'],
+      questions: [
+        '我当下最容易自我消耗的思维惯性是什么？',
+        '现阶段人生课题在提醒我学会什么能力？',
+        '最近觉得累或提不起劲，真正根源在哪里？',
+        '接下来半年，我最该重点打磨的核心优势是什么？',
+        '我身上有哪些被自己低估的潜力与底气？',
+        '如何在自律推进和松弛享受生活之间找回平衡？',
+        '告别旧阶段进入新状态前，我最该先放下什么包袱？'
+      ]
+    },
+    {
+      id: 'daily',
+      name: '日常运势',
+      domainFocus: '近期综合运势、关键事件节点与顺势动作',
+      recommendedSpreads: ['time3', 'single', 'grid9', 'cross5'],
+      questions: [
+        '我近期整体综合状态怎么样，最容易忽略什么？',
+        '今天 / 本周最需要留意的一句关键提醒是什么？',
+        '接下来一周会有哪些值得期待的好消息或小插曲？',
+        '本月我在人际、工作与生活上的整体节奏如何？',
+        '最近哪件事只要顺势推一把就会特别顺利？',
+        '近期最该避开的雷区与情绪陷阱是什么？'
+      ]
+    }
+  ],
+
+  // ==================== 13 种经典牌阵 + 自定义组合 ====================
+  spreads: [
+    {
+      id: 'single',
+      name: '单张指引',
+      count: 1,
+      category: 'daily',
+      layout: 'row',
+      guide: '最干净聚焦的问卜方式，一针见血给出当下最核心的信号与一个立即可做的动作。',
+      bestFor: '每日提醒、单一具体困惑、快速校准状态',
+      positions: [
+        { key: 'core', title: '核心指引' }
+      ]
+    },
+    {
+      id: 'challenge3',
+      name: '现状 · 阻力 · 趋势',
+      count: 3,
+      category: 'career',
+      layout: 'row',
+      guide: '最实用的问题诊断三牌阵：先看清脚下底色，再揪出隐性卡点，最后看顺势走向。',
+      bestFor: '工作卡点排查、项目诊断、日常状态梳理',
+      positions: [
+        { key: 'present', title: '当下状态' },
+        { key: 'challenge', title: '阻力 / 盲区' },
+        { key: 'trend', title: '近期趋势' }
+      ]
+    },
+    {
+      id: 'time3',
+      name: '三张时间流',
+      count: 3,
+      category: 'daily',
+      layout: 'row',
+      guide: '最经典的时间轴牌阵，清晰呈现事情的前因铺垫、当下重心与后续演变。',
+      bestFor: '事件全过程追踪、近期运势演变、关系走势',
+      positions: [
+        { key: 'past', title: '前因 / 过去' },
+        { key: 'now', title: '当下重心' },
+        { key: 'future', title: '未来走向' }
+      ]
+    },
+    {
+      id: 'choice3',
+      name: '二选一牌阵',
+      count: 3,
+      category: 'choice',
+      layout: 'row',
+      hasChoices: true,
+      guide: '同时展开两个备选方案的走向，并锚定你当下的立足点，快速看清两条路的差异。',
+      bestFor: 'Offer 对比、方案二选一、留与走的权衡',
+      positions: [
+        { key: 'base', title: '立足现状' },
+        { key: 'optA', title: '方案 A' },
+        { key: 'optB', title: '方案 B' }
+      ]
+    },
+    {
+      id: 'mind3',
+      name: '身心灵觉察',
+      count: 3,
+      category: 'self',
+      layout: 'row',
+      guide: '从身体节律、内在情绪与头脑思辨三个层面同步扫描，快速定位内耗来源。',
+      bestFor: '自我觉察、精力恢复、摆脱莫名焦虑',
+      positions: [
+        { key: 'body', title: '身体与行动' },
+        { key: 'heart', title: '情绪与感受' },
+        { key: 'mind', title: '思维与觉知' }
+      ]
+    },
+    {
+      id: 'elements4',
+      name: '四元素全景',
+      count: 4,
+      category: 'self',
+      layout: 'grid2',
+      guide: '对应火、水、风、土四大维度，一次性看清行动力、情绪、思辨与现实落地的均衡度。',
+      bestFor: '阶段复盘、个人综合盘点、找短板补齐',
+      positions: [
+        { key: 'fire', title: '火 · 行动热情' },
+        { key: 'water', title: '水 · 情感关系' },
+        { key: 'air', title: '风 · 思维沟通' },
+        { key: 'earth', title: '土 · 现实资源' }
+      ]
+    },
+    {
+      id: 'career5',
+      name: '事业破局阵',
+      count: 5,
+      category: 'career',
+      layout: 'row5',
+      guide: '专为项目与职场推进设计，拆解局势、自身筹码、核心卡点、外部借力与最终破局点。',
+      bestFor: '重点项目攻坚、职业转型、团队协同难题',
+      positions: [
+        { key: 'ctx', title: '当前局势' },
+        { key: 'edge', title: '你的筹码' },
+        { key: 'block', title: '核心卡点' },
+        { key: 'ally', title: '可借外力' },
+        { key: 'result', title: '突破结果' }
+      ]
+    },
+    {
+      id: 'venus5',
+      name: '维纳斯之爱',
+      count: 5,
+      category: 'love',
+      layout: 'row5',
+      guide: '经典五牌关系阵，双向呈现彼此心意、关系现状、核心障碍与未来走势。',
+      bestFor: '恋爱磨合、暧昧明朗化、重要人际关系',
+      positions: [
+        { key: 'me', title: '你的心意' },
+        { key: 'them', title: '对方心意' },
+        { key: 'now', title: '关系现状' },
+        { key: 'test', title: '障碍与考验' },
+        { key: 'future', title: '关系走向' }
+      ]
+    },
+    {
+      id: 'choice5',
+      name: '五牌抉择矩阵',
+      count: 5,
+      category: 'choice',
+      layout: 'row5',
+      hasChoices: true,
+      guide: '比三牌二选一更透彻：同时显露方案 A 与方案 B 各自的收益亮点与隐性代价。',
+      bestFor: '重大人生/职业/合作二选一深度权衡',
+      positions: [
+        { key: 'base', title: '当前处境' },
+        { key: 'aPro', title: '方案 A 收益' },
+        { key: 'aCon', title: '方案 A 代价' },
+        { key: 'bPro', title: '方案 B 收益' },
+        { key: 'bCon', title: '方案 B 代价' }
+      ]
+    },
+    {
+      id: 'wealth5',
+      name: '财富流向阵',
+      count: 5,
+      category: 'wealth',
+      layout: 'row5',
+      guide: '梳理财务基本盘、机会入口、损耗漏点、关键策略与中长期回报趋势。',
+      bestFor: '财务规划、商业合作评估、资源配置',
+      positions: [
+        { key: 'base', title: '资源现状' },
+        { key: 'inflow', title: '机会入口' },
+        { key: 'leak', title: '损耗盲区' },
+        { key: 'move', title: '关键策略' },
+        { key: 'return', title: '回报趋势' }
+      ]
+    },
+    {
+      id: 'cross5',
+      name: '大十字核心阵',
+      count: 5,
+      category: 'daily',
+      layout: 'row5',
+      guide: '从核心议题向四周展开：兼顾显性阻力、深层动机、有利助力与最终收束。',
+      bestFor: '复杂事件一图看全、找准核心矛盾',
+      positions: [
+        { key: 'center', title: '事件核心' },
+        { key: 'left', title: '历史成因' },
+        { key: 'right', title: '外部助力' },
+        { key: 'top', title: '显性挑战' },
+        { key: 'bottom', title: '最终落点' }
+      ]
+    },
+    {
+      id: 'horseshoe7',
+      name: '马蹄铁七牌阵',
+      count: 7,
+      category: 'career',
+      layout: 'grid4',
+      guide: '涵盖过去、现在、隐性影响、外部阻力、自身态度、关键建议与最终结果的七牌全轨。',
+      bestFor: '中长期规划、完整复盘一件复杂大事',
+      positions: [
+        { key: 'p1', title: '过去伏笔' },
+        { key: 'p2', title: '当下局势' },
+        { key: 'p3', title: '隐性影响' },
+        { key: 'p4', title: '主要障碍' },
+        { key: 'p5', title: '自身姿态' },
+        { key: 'p6', title: '破局建议' },
+        { key: 'p7', title: '最终结果' }
+      ]
+    },
+    {
+      id: 'grid9',
+      name: '九宫格全景阵',
+      count: 9,
+      category: 'daily',
+      layout: 'grid3',
+      guide: '雷诺曼与塔罗通用的经典 3×3 九宫格：中央第 5 张为全盘主题牌，上中下三行分别对应思维、当下现实与潜在根基。',
+      bestFor: '雷诺曼全景预测、月度/季度综合运势、复杂局面多维交叉',
+      positions: [
+        { key: 'g1', title: '上左 · 过往念头' },
+        { key: 'g2', title: '上中 · 显性关注' },
+        { key: 'g3', title: '上右 · 未来预期' },
+        { key: 'g4', title: '中左 · 近期前因' },
+        { key: 'g5', title: '中核 · 全盘主题' },
+        { key: 'g6', title: '中右 · 近期进展' },
+        { key: 'g7', title: '下左 · 隐藏习惯' },
+        { key: 'g8', title: '下中 · 现实根基' },
+        { key: 'g9', title: '下右 · 潜在落点' }
+      ]
+    },
+    {
+      id: 'celtic10',
+      name: '经典凯尔特十字',
+      count: 10,
+      category: 'choice',
+      layout: 'grid5',
+      guide: '西方塔罗最权威的 10 张深度全阵：前 6 张构成核心十字看当下与根源，后 4 张构成权杖柱看内外环境、心念与终局。',
+      bestFor: '重大人生节点、极复杂议题的深度全景推演',
+      positions: [
+        { key: 'c1', title: '01 · 当下核心' },
+        { key: 'c2', title: '02 · 交叉阻力' },
+        { key: 'c3', title: '03 · 潜在根源' },
+        { key: 'c4', title: '04 · 近期过去' },
+        { key: 'c5', title: '05 · 理想目标' },
+        { key: 'c6', title: '06 · 即将发生' },
+        { key: 'c7', title: '07 · 自我姿态' },
+        { key: 'c8', title: '08 · 外部环境' },
+        { key: 'c9', title: '09 · 希望与顾虑' },
+        { key: 'c10', title: '10 · 最终走向' }
+      ]
+    },
+    {
+      id: 'custom',
+      name: '自由组合牌阵',
+      count: 3,
+      category: 'self',
+      layout: 'row',
+      isCustom: true,
+      guide: '自由指定 1 到 10 张牌，任意组合你想要的牌位数量，配合 5 大牌组实现全排列组合。',
+      bestFor: '自定义占卜习惯、自由补牌、即兴多牌串联',
+      positions: []
+    }
+  ],
+
+  // ==================== 占卜仪式与读牌心法百科 ====================
+  ritualGuide: [
+    {
+      title: '怎么提问最容易出好洞察？',
+      items: [
+        '把“会不会成功”换成“我该如何推进才能提高成功率”或“眼下最大的卡点是什么”。',
+        '尽量加上时间范围（如“接下来一个月”“本季度”），让牌面聚焦当下可行动的区间。',
+        '二选一问题优先用「二选一牌阵」或「五牌抉择矩阵」，同时对比收益与代价。'
+      ]
+    },
+    {
+      title: '五大主流牌组怎么选？',
+      items: [
+        '拿不准选哪套 → 首选「韦特塔罗（78张）」，通用度最高、画面逻辑最稳。',
+        '想要更直白、不绕弯子的现实事件走向 → 选「雷诺曼神谕（36张）」，特别适合三牌与九宫格。',
+        '面对重大人生转折、不想被琐事干扰 → 选「大阿卡纳秘仪（22张）」。',
+        '想往深层心理、潜意识卡点与突破方向挖 → 选「托特塔罗（78张）」。',
+        '喜欢去情绪化、看清晰结构与古典数字规律 → 选「马赛古塔罗（78张）」。'
+      ]
+    },
+    {
+      title: '正位与逆位怎么理解？',
+      items: [
+        '逆位绝不等于“坏事”或“凶兆”，它通常代表：能量向内收敛、节奏延迟、用力过猛、或提醒你先清理内在阻滞。',
+        '托特塔罗与雷诺曼神谕在传统上偏重「全正位 + 相邻牌组合化学反应」，你也可以按习惯随时开关逆位。'
+      ]
+    },
+    {
+      title: '多张牌怎么组合在一起看？',
+      items: [
+        '先看「大牌占比」：大阿卡纳多代表大周期与节点主题；小阿卡纳多代表主动权在日常动作里。',
+        '再看「元素主导」：火多偏行动冲劲、水多偏情绪关系、风多偏思辨博弈、土多偏现实落地。',
+        '雷诺曼看「双牌组合」：把相邻两张牌当成“主题词 + 修饰词”连读（例如「骑士 + 信」= 书面通知很快到来，「钥匙 + 太阳」= 锁定必胜突破口）。'
+      ]
+    }
+  ]
+};
+
+  </script>
+  <script>
+(() => {
+  'use strict';
+
+  const SYS = window.TAROT_SYSTEM;
+
+  const state = {
+    step: 1,
+    scenarioId: 'career',
+    question: '',
+    deckId: 'waite',
+    spreadId: 'challenge3',
+    spreadFilter: 'recommended',
+    customCount: 3,
+    optionA: '',
+    optionB: '',
+    allowReversed: true,
+    soundEnabled: true,
+
+    deck: [],
+    shuffleCount: 0,
+    entropySeed: 0,
+    cutIndex: 39,
+    pickedIndices: [],
+    flippedSet: new Set(),
+
+    // 图鉴状态
+    compDeckId: 'waite',
+    compSuit: 'all',
+    compQuery: '',
+    compSelectedId: null,
+    guideTab: 'decks'
+  };
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // ==================== 5 大牌组真实牌池构造 ====================
+  function getDeckMeta(deckId = state.deckId) {
+    return SYS.decks.find((d) => d.id === deckId) || SYS.decks[0];
+  }
+
+  function getScenarioMeta(scenarioId = state.scenarioId) {
+    return SYS.scenarios.find((s) => s.id === scenarioId) || SYS.scenarios[0];
+  }
+
+  function getSpreadMeta(spreadId = state.spreadId) {
+    return SYS.spreads.find((s) => s.id === spreadId) || SYS.spreads[0];
+  }
+
+  function getDeckCards(deckId = state.deckId) {
+    if (deckId === 'lenormand') {
+      return window.LENORMAND_DECK.map((c) => ({ ...c }));
+    }
+    if (deckId === 'major') {
+      return window.TAROT_DECK.filter((c) => c.arcana === 'major').map((c) => ({ ...c }));
+    }
+    if (deckId === 'thoth') {
+      return window.TAROT_DECK.map((c) => {
+        const mapped = SYS.thothNameMap[c.id];
+        let name = mapped ? mapped.name : c.name;
+        let numeral = mapped ? mapped.numeral : c.numeral;
+        let archetype = mapped ? mapped.archetype : c.archetype;
+        // 托特宫廷牌经典称谓：侍从→公主，骑士→王子，国王→骑士
+        if (c.arcana === 'minor') {
+          if (name.endsWith('侍从')) { name = name.replace('侍从', '公主'); numeral = '主'; }
+          else if (name.endsWith('骑士')) { name = name.replace('骑士', '王子'); numeral = '子'; }
+          else if (name.endsWith('国王')) { name = name.replace('国王', '骑士'); numeral = '骑'; }
+        }
+        return { ...c, name, numeral, archetype };
+      });
+    }
+    if (deckId === 'marseille') {
+      return window.TAROT_DECK.map((c) => {
+        const mapped = SYS.marseilleOrderMap[c.id];
+        if (!mapped) return { ...c };
+        return { ...c, ...mapped };
+      });
+    }
+    return window.TAROT_DECK.map((c) => ({ ...c }));
+  }
+
+  function getCardSVG(card) {
+    if (card.arcana === 'lenormand') return window.getLenormandEmblemSVG(card);
+    return window.getTarotEmblemSVG(card);
+  }
+
+  function getActivePositions() {
+    const sp = getSpreadMeta();
+    if (sp.isCustom) {
+      return Array.from({ length: state.customCount }, (_, i) => ({
+        key: `custom_${i + 1}`,
+        title: `第 ${i + 1} 牌位`
+      }));
+    }
+    if (!sp.hasChoices) return sp.positions;
+    const labelA = state.optionA.trim() || '方案 A';
+    const labelB = state.optionB.trim() || '方案 B';
+    return sp.positions.map((pos) => {
+      if (pos.key === 'optA') return { ...pos, title: labelA };
+      if (pos.key === 'optB') return { ...pos, title: labelB };
+      if (pos.key === 'aPro') return { ...pos, title: `${labelA} · 收益` };
+      if (pos.key === 'aCon') return { ...pos, title: `${labelA} · 代价` };
+      if (pos.key === 'bPro') return { ...pos, title: `${labelB} · 收益` };
+      if (pos.key === 'bCon') return { ...pos, title: `${labelB} · 代价` };
+      return pos;
+    });
+  }
+
+  // ==================== 针对 6 大场景 + 5 大牌组的差异化牌义 ====================
+  function getScenarioMeaning(card, isReversed, scenarioId, deckId) {
+    const side = isReversed ? card.reversed : card.upright;
+    const kw = side.keywords.slice(0, 2).join('与');
+    const elemDomainMap = {
+      career: {
+        '火': '推进节奏与执行干劲',
+        '水': '团队氛围与协同默契',
+        '风': '方案逻辑与沟通定调',
+        '土': '资源落地与阶段交付'
+      },
+      love: {
+        '火': '主动热度与情感张力',
+        '水': '真实心意与情绪共鸣',
+        '风': '对话沟通与坦诚边界',
+        '土': '长期承诺与日常相处'
+      },
+      choice: {
+        '火': '魄力试错与机会窗口',
+        '水': '内心认同与直觉偏好',
+        '风': '理性权衡与信息依据',
+        '土': '现实收益与稳健代价'
+      },
+      wealth: {
+        '火': '主动开拓与增长冲劲',
+        '水': '人脉机缘与消费情绪',
+        '风': '合同条款与判断策略',
+        '土': '现金流盘与长期复利'
+      },
+      self: {
+        '火': '内在驱动力与行动状态',
+        '水': '情绪能量与自我接纳',
+        '风': '思维惯性与认知视角',
+        '土': '身心节律与生活秩序'
+      },
+      daily: {
+        '火': '行动势能与突发进展',
+        '水': '人际温度与心情底色',
+        '风': '消息沟通与思路变化',
+        '土': '日常节奏与务实安排'
+      }
+    };
+
+    const focus = (elemDomainMap[scenarioId] && elemDomainMap[scenarioId][card.element]) || '当前局势';
+    let deckLens = '';
+    if (deckId === 'thoth') {
+      deckLens = `（托特视角：重点觉察「${kw}」背后的深层动力。）`;
+    } else if (deckId === 'marseille') {
+      deckLens = `（马赛视角：回归本质结构，直看「${kw}」本身。）`;
+    } else if (deckId === 'lenormand') {
+      deckLens = `（雷诺曼指向现实事件：「${card.comboWord}」在${focus}层面显化。）`;
+    }
+    return `${side.meaning} 落到「${focus}」上，眼下最关键的信号是${kw}。${deckLens}`;
+  }
+
+  function getScenarioBrief(card, scenarioId) {
+    const up = card.upright.keywords.slice(0, 2).join('、');
+    const rev = card.reversed.keywords.slice(0, 2).join('、');
+    const templates = {
+      career: `正位偏「${up}」，利推进与拿结果；逆位留意「${rev}」带来的协同或节奏损耗。`,
+      love: `正位指向「${up}」的互动温度；逆位提醒关注「${rev}」造成的隐性隔阂。`,
+      choice: `正位支持顺着「${up}」方向推进；逆位提示先排查「${rev}」的隐性代价。`,
+      wealth: `正位利于围绕「${up}」做务实布局；逆位需防「${rev}」引发的资源流失。`,
+      self: `正位展现你内在「${up}」的成长势能；逆位照见「${rev}」的内耗模式。`,
+      daily: `正位带来「${up}」的顺手氛围；逆位提醒在「${rev}」上多留一份余地。`
+    };
+    return templates[scenarioId] || templates.daily;
+  }
+
+  // ==================== 柔和 Web Audio 音效 ====================
+  let audioCtx = null;
+  function getAudio() {
+    if (!state.soundEnabled) return null;
+    try {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function playRustle(pitch = 440) {
+    const ctx = getAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const size = Math.floor(ctx.sampleRate * 0.05);
+    const buf = ctx.createBuffer(1, size, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < size; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / size) * 0.22;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(pitch, now);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(now);
+  }
+
+  function playChime(freq = 528, duration = 0.42) {
+    const ctx = getAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.07, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  // ==================== 星空背景 ====================
+  function initStarfield() {
+    const canvas = document.getElementById('starfield');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let stars = [];
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const n = Math.min(72, Math.floor((canvas.width * canvas.height) / 20000));
+      stars = Array.from({ length: n }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.2 + 0.3,
+        phase: Math.random() * Math.PI * 2,
+        speed: Math.random() * 0.006 + 0.002
+      }));
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    (function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const s of stars) {
+        s.phase += s.speed;
+        const a = 0.2 + 0.5 * (0.5 + 0.5 * Math.sin(s.phase));
+        ctx.fillStyle = `rgba(236, 214, 168, ${a.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    })();
+  }
+
+  // ==================== 熵随机与牌堆操作 ====================
+  function secureRandomFloat(extraMix = 0) {
+    const arr = new Uint32Array(2);
+    window.crypto.getRandomValues(arr);
+    const mixed = (arr[0] ^ ((state.entropySeed + extraMix) >>> 0)) >>> 0;
+    return mixed / 4294967296;
+  }
+
+  function initFreshDeck() {
+    const cards = getDeckCards(state.deckId);
+    state.deck = cards.map((card) => ({ card, reversed: false }));
+    state.shuffleCount = 0;
+    state.entropySeed = (Date.now() & 0xffffffff) >>> 0;
+    state.cutIndex = Math.floor(state.deck.length / 2);
+    state.pickedIndices = [];
+    state.flippedSet = new Set();
+  }
+
+  function performRealShuffle(pointerEntropy = 0) {
+    state.shuffleCount += 1;
+    state.entropySeed = (
+      state.entropySeed * 1664525 +
+      1013904223 +
+      (Date.now() & 0xffff) +
+      Math.floor(pointerEntropy)
+    ) >>> 0;
+
+    for (let i = state.deck.length - 1; i > 0; i--) {
+      const j = Math.floor(secureRandomFloat(i * 31) * (i + 1));
+      const tmp = state.deck[i];
+      state.deck[i] = state.deck[j];
+      state.deck[j] = tmp;
+    }
+    for (let i = 0; i < state.deck.length; i++) {
+      if (state.allowReversed) {
+        if (secureRandomFloat(i * 17 + state.shuffleCount) < 0.36) {
+          state.deck[i].reversed = !state.deck[i].reversed;
+        }
+      } else {
+        state.deck[i].reversed = false;
+      }
+    }
+  }
+
+  // ==================== Toast & 导航 ====================
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+  }
+
+  function goToStep(stepNum) {
+    state.step = stepNum;
+    document.querySelectorAll('.stage').forEach((s) => s.classList.remove('active'));
+    const el = document.getElementById(`stage-${stepNum}`);
+    if (el) el.classList.add('active');
+    document.querySelectorAll('.step-item').forEach((item) => {
+      const idx = Number(item.dataset.step);
+      item.classList.toggle('active', idx === stepNum);
+      item.classList.toggle('done', idx < stepNum);
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ==================== STEP 1 渲染与交互 ====================
+  function renderStep1() {
+    renderScenarioTabs();
+    renderScenarioQuestions();
+    renderDeckSelector();
+    renderSpreadGrid();
+    syncConditionalInputs();
+  }
+
+  function renderScenarioTabs() {
+    const wrap = document.getElementById('scenario-tabs');
+    wrap.innerHTML = SYS.scenarios.map((sc) => `
+      <button type="button" class="pill-tab${sc.id === state.scenarioId ? ' active' : ''}" data-sc="${sc.id}">
+        ${escapeHtml(sc.name)}
+      </button>
+    `).join('');
+  }
+
+  function renderScenarioQuestions() {
+    const sc = getScenarioMeta();
+    const wrap = document.getElementById('scenario-questions');
+    const currentQ = document.getElementById('question-input').value.trim();
+    wrap.innerHTML = sc.questions.map((q) => `
+      <button type="button" class="q-pill${currentQ === q ? ' active' : ''}" data-q="${escapeHtml(q)}">
+        ${escapeHtml(q)}
+      </button>
+    `).join('');
+  }
+
+  function renderDeckSelector() {
+    const wrap = document.getElementById('deck-selector');
+    wrap.innerHTML = SYS.decks.map((d) => `
+      <button type="button" class="deck-btn${d.id === state.deckId ? ' selected' : ''}" data-deck="${d.id}">
+        <span class="deck-btn-name">${escapeHtml(d.short)}</span>
+        <span class="deck-btn-count">${d.count} 张</span>
+      </button>
+    `).join('');
+    document.body.dataset.deck = state.deckId;
+  }
+
+  function getFilteredSpreads() {
+    const sc = getScenarioMeta();
+    if (state.spreadFilter === 'recommended') {
+      const rec = sc.recommendedSpreads
+        .map((id) => SYS.spreads.find((s) => s.id === id))
+        .filter(Boolean);
+      const custom = SYS.spreads.find((s) => s.id === 'custom');
+      return [...rec, custom];
+    }
+    if (state.spreadFilter === 'short') return SYS.spreads.filter((s) => !s.isCustom && s.count <= 3);
+    if (state.spreadFilter === 'mid') return SYS.spreads.filter((s) => !s.isCustom && s.count >= 4 && s.count <= 5);
+    if (state.spreadFilter === 'deep') return SYS.spreads.filter((s) => !s.isCustom && s.count >= 7);
+    return SYS.spreads;
+  }
+
+  function renderSpreadGrid() {
+    const list = getFilteredSpreads();
+    const wrap = document.getElementById('spread-grid');
+    wrap.innerHTML = list.map((sp) => {
+      const countText = sp.isCustom ? `${state.customCount} 张` : `${sp.count} 张`;
+      return `
+        <button type="button" class="spread-card${sp.id === state.spreadId ? ' selected' : ''}" data-spread="${sp.id}">
+          <span class="spread-name">${escapeHtml(sp.name)}</span>
+          <span class="spread-count">${countText}</span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  function syncConditionalInputs() {
+    const sp = getSpreadMeta();
+    document.getElementById('custom-count-bar').classList.toggle('hidden', !sp.isCustom);
+    document.getElementById('choice-inputs').classList.toggle('hidden', !sp.hasChoices);
+
+    if (sp.isCustom) {
+      const maxAllow = Math.min(10, getDeckMeta().count);
+      if (state.customCount > maxAllow) state.customCount = maxAllow;
+      const box = document.getElementById('custom-count-btns');
+      box.innerHTML = Array.from({ length: maxAllow }, (_, i) => i + 1).map((n) => `
+        <button type="button" class="count-pill${n === state.customCount ? ' active' : ''}" data-cnt="${n}">${n}</button>
+      `).join('');
+    }
+  }
+
+  function bindStep1() {
+    const qInput = document.getElementById('question-input');
+    const revToggle = document.getElementById('toggle-reversed');
+
+    document.getElementById('scenario-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.pill-tab');
+      if (!btn) return;
+      state.scenarioId = btn.dataset.sc;
+      const sc = getScenarioMeta();
+      if (state.spreadFilter === 'recommended') {
+        state.spreadId = sc.recommendedSpreads[0];
+      }
+      renderScenarioTabs();
+      renderScenarioQuestions();
+      renderSpreadGrid();
+      syncConditionalInputs();
+      playRustle(560);
+    });
+
+    document.getElementById('scenario-questions').addEventListener('click', (e) => {
+      const btn = e.target.closest('.q-pill');
+      if (!btn) return;
+      qInput.value = btn.dataset.q;
+      renderScenarioQuestions();
+      playRustle(500);
+    });
+
+    qInput.addEventListener('input', () => renderScenarioQuestions());
+
+    document.getElementById('deck-selector').addEventListener('click', (e) => {
+      const btn = e.target.closest('.deck-btn');
+      if (!btn) return;
+      state.deckId = btn.dataset.deck;
+      const deckMeta = getDeckMeta();
+      state.allowReversed = deckMeta.defaultReversed;
+      revToggle.checked = state.allowReversed;
+      renderDeckSelector();
+      syncConditionalInputs();
+      playRustle(620);
+    });
+
+    document.getElementById('spread-filter-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.pill-tab');
+      if (!btn) return;
+      state.spreadFilter = btn.dataset.filter;
+      document.querySelectorAll('#spread-filter-tabs .pill-tab').forEach((t) => {
+        t.classList.toggle('active', t.dataset.filter === state.spreadFilter);
+      });
+      renderSpreadGrid();
+      playRustle(520);
+    });
+
+    document.getElementById('spread-grid').addEventListener('click', (e) => {
+      const card = e.target.closest('.spread-card');
+      if (!card) return;
+      state.spreadId = card.dataset.spread;
+      renderSpreadGrid();
+      syncConditionalInputs();
+      playRustle(580);
+    });
+
+    document.getElementById('custom-count-btns').addEventListener('click', (e) => {
+      const btn = e.target.closest('.count-pill');
+      if (!btn) return;
+      state.customCount = Number(btn.dataset.cnt);
+      renderSpreadGrid();
+      syncConditionalInputs();
+      playRustle(640);
+    });
+
+    document.getElementById('btn-deck-info-inline').addEventListener('click', () => {
+      openGuideModal('decks');
+    });
+
+    document.getElementById('btn-to-shuffle').addEventListener('click', () => {
+      const sc = getScenarioMeta();
+      state.question = qInput.value.trim() || sc.questions[0];
+      state.optionA = document.getElementById('option-a').value.trim();
+      state.optionB = document.getElementById('option-b').value.trim();
+      state.allowReversed = revToggle.checked;
+
+      initFreshDeck();
+      renderShuffleStage();
+      goToStep(2);
+      playChime(440, 0.35);
+    });
+  }
+
+  // ==================== STEP 2 洗牌 ====================
+  let shuffleDeckEls = [];
+  let holdInterval = null;
+
+  function renderShuffleStage() {
+    document.getElementById('shuffle-question-echo').textContent = state.question;
+    const deckMeta = getDeckMeta();
+    const sp = getSpreadMeta();
+    const needCount = sp.isCustom ? state.customCount : sp.count;
+    document.getElementById('shuffle-deck-badge').textContent = `${deckMeta.name} · ${sp.name}（${needCount} 张）`;
+
+    const deckEl = document.getElementById('shuffle-deck');
+    deckEl.innerHTML = '';
+    shuffleDeckEls = [];
+    const stackSize = Math.min(14, Math.max(8, Math.floor(state.deck.length / 4)));
+    for (let i = 0; i < stackSize; i++) {
+      const c = document.createElement('div');
+      c.className = 'shuffle-card tarot-back-pattern';
+      c.style.transform = `translate(${(i - stackSize / 2) * 0.4}px, ${(stackSize / 2 - i) * 0.5}px)`;
+      deckEl.appendChild(c);
+      shuffleDeckEls.push(c);
+    }
+    updateShuffleUI();
+  }
+
+  function animateShuffleBurst(entropy = 0) {
+    performRealShuffle(entropy);
+    playRustle(380 + (state.shuffleCount % 5) * 55);
+
+    shuffleDeckEls.forEach((el, idx) => {
+      const dir = idx % 2 === 0 ? -1 : 1;
+      const sx = dir * (44 + Math.random() * 58);
+      const sy = (Math.random() - 0.5) * 42;
+      const rot = dir * (6 + Math.random() * 18);
+      el.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) rotate(${rot.toFixed(1)}deg)`;
+    });
+
+    setTimeout(() => {
+      shuffleDeckEls.forEach((el, idx) => {
+        const jx = (Math.random() - 0.5) * 3.6;
+        const jy = (shuffleDeckEls.length / 2 - idx) * 0.5;
+        const rot = (Math.random() - 0.5) * 2.2;
+        el.style.transform = `translate(${jx.toFixed(1)}px, ${jy.toFixed(1)}px) rotate(${rot.toFixed(1)}deg)`;
+      });
+    }, 175);
+
+    updateShuffleUI();
+  }
+
+  function updateShuffleUI() {
+    document.getElementById('shuffle-count').textContent = `已洗 ${state.shuffleCount} 次`;
+    document.getElementById('btn-to-cut').disabled = state.shuffleCount === 0;
+  }
+
+  function bindStep2() {
+    const btn = document.getElementById('btn-do-shuffle');
+    const table = document.getElementById('shuffle-table');
+
+    const startHold = (e) => {
+      animateShuffleBurst((e.clientX || 1) + (e.clientY || 1));
+      clearInterval(holdInterval);
+      holdInterval = setInterval(() => animateShuffleBurst(Date.now() % 997), 230);
+    };
+    const stopHold = () => {
+      clearInterval(holdInterval);
+      holdInterval = null;
+    };
+
+    btn.addEventListener('pointerdown', startHold);
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        animateShuffleBurst(Date.now() % 997);
+      }
+    });
+    window.addEventListener('pointerup', stopHold);
+    window.addEventListener('pointercancel', stopHold);
+
+    let lastSwirl = 0;
+    table.addEventListener('pointerdown', (e) => animateShuffleBurst(e.clientX + e.clientY));
+    table.addEventListener('pointermove', (e) => {
+      if (e.buttons !== 1) return;
+      const now = Date.now();
+      if (now - lastSwirl > 160) {
+        lastSwirl = now;
+        animateShuffleBurst(e.clientX * 3 + e.clientY);
+      }
+    });
+
+    document.getElementById('btn-to-cut').addEventListener('click', () => {
+      renderCutStage();
+      goToStep(3);
+      playChime(495, 0.35);
+    });
+  }
+
+  // ==================== STEP 3 切牌 ====================
+  function renderCutStage() {
+    const total = state.deck.length;
+    const minCut = Math.max(2, Math.floor(total * 0.1));
+    const maxCut = total - minCut;
+    const slider = document.getElementById('cut-slider');
+    slider.min = String(minCut);
+    slider.max = String(maxCut);
+    state.cutIndex = Math.floor(total / 2);
+
+    const ribbon = document.getElementById('cut-ribbon');
+    ribbon.innerHTML = '';
+    for (let i = 1; i <= total; i++) {
+      const slice = document.createElement('div');
+      slice.className = 'cut-slice';
+      slice.dataset.pos = String(i);
+      ribbon.appendChild(slice);
+    }
+    updateCutVisual(state.cutIndex);
+  }
+
+  function updateCutVisual(pos) {
+    const total = state.deck.length;
+    const minCut = Number(document.getElementById('cut-slider').min);
+    const maxCut = Number(document.getElementById('cut-slider').max);
+    const clamped = Math.max(minCut, Math.min(maxCut, Number(pos)));
+    state.cutIndex = clamped;
+
+    document.getElementById('cut-top-count').textContent = String(clamped);
+    document.getElementById('cut-bottom-count').textContent = String(total - clamped);
+    document.getElementById('cut-slider').value = String(clamped);
+
+    document.querySelectorAll('#cut-ribbon .cut-slice').forEach((s) => {
+      const idx = Number(s.dataset.pos);
+      s.classList.toggle('left-half', idx <= clamped);
+      s.classList.toggle('right-half', idx > clamped);
+      s.classList.toggle('cut-gap', idx === clamped + 1);
+    });
+  }
+
+  function bindStep3() {
+    document.getElementById('cut-slider').addEventListener('input', (e) => updateCutVisual(e.target.value));
+    document.getElementById('cut-ribbon').addEventListener('click', (e) => {
+      const slice = e.target.closest('.cut-slice');
+      if (!slice) return;
+      updateCutVisual(slice.dataset.pos);
+      playRustle(500);
+    });
+    document.getElementById('btn-back-shuffle').addEventListener('click', () => goToStep(2));
+    document.getElementById('btn-confirm-cut').addEventListener('click', () => {
+      const topHalf = state.deck.slice(0, state.cutIndex);
+      const bottomHalf = state.deck.slice(state.cutIndex);
+      if (state.allowReversed && state.cutIndex % 2 === 1) {
+        bottomHalf.forEach((item, idx) => {
+          if (idx % 3 === 0) item.reversed = !item.reversed;
+        });
+      }
+      state.deck = [...bottomHalf, ...topHalf];
+      state.pickedIndices = [];
+      renderDrawStage();
+      goToStep(4);
+      playChime(554, 0.4);
+    });
+  }
+
+  // ==================== STEP 4 亲手抽牌 ====================
+  function renderDrawStage() {
+    const positions = getActivePositions();
+    document.getElementById('draw-title').textContent = `挑出 ${positions.length} 张牌`;
+    renderDrawSlots();
+    renderCardRiver();
+  }
+
+  function renderDrawSlots() {
+    const positions = getActivePositions();
+    const slotsEl = document.getElementById('draw-slots');
+    slotsEl.innerHTML = '';
+
+    positions.forEach((pos, idx) => {
+      const pickedIdx = state.pickedIndices[idx];
+      const filled = pickedIdx !== undefined;
+      const isNext = !filled && idx === state.pickedIndices.length;
+
+      const slot = document.createElement('div');
+      slot.className = `draw-slot${filled ? ' filled' : ''}${isNext ? ' next-target' : ''}`;
+      if (filled) {
+        slot.title = '点击退回重挑';
+        slot.innerHTML = `
+          <span class="slot-name">${escapeHtml(pos.title)}</span>
+          <span class="slot-picked-badge">#${String(pickedIdx + 1).padStart(2, '0')}</span>
+        `;
+        slot.addEventListener('click', () => {
+          state.pickedIndices.splice(idx, 1);
+          playRustle(380);
+          renderDrawSlots();
+          syncRiverPickedState();
+        });
+      } else {
+        slot.innerHTML = `<span class="slot-name">${escapeHtml(pos.title)}</span>`;
+      }
+      slotsEl.appendChild(slot);
+    });
+
+    document.getElementById('btn-to-flip').disabled = state.pickedIndices.length !== positions.length;
+  }
+
+  function renderCardRiver() {
+    const river = document.getElementById('card-river');
+    river.innerHTML = '';
+    const isLoose = state.deck.length <= 36;
+
+    for (let i = 0; i < state.deck.length; i++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `river-card tarot-back-pattern${isLoose ? ' loose' : ''}`;
+      btn.dataset.idx = String(i);
+      btn.setAttribute('aria-label', `第 ${i + 1} 张牌`);
+      btn.innerHTML = `<span class="river-card-num">#${String(i + 1).padStart(2, '0')}</span>`;
+      btn.addEventListener('click', () => onPickCard(i));
+      river.appendChild(btn);
+    }
+    syncRiverPickedState();
+
+    const wrap = document.getElementById('card-river-wrap');
+    requestAnimationFrame(() => {
+      wrap.scrollLeft = Math.max(0, (wrap.scrollWidth - wrap.clientWidth) / 2);
+    });
+  }
+
+  function syncRiverPickedState() {
+    const set = new Set(state.pickedIndices);
+    document.querySelectorAll('#card-river .river-card').forEach((el) => {
+      el.classList.toggle('picked', set.has(Number(el.dataset.idx)));
+    });
+  }
+
+  function onPickCard(deckIdx) {
+    const need = getActivePositions().length;
+    if (state.pickedIndices.includes(deckIdx)) return;
+    if (state.pickedIndices.length >= need) {
+      showToast(`已选满 ${need} 张，点上方卡槽可退回重挑`);
+      return;
+    }
+    state.pickedIndices.push(deckIdx);
+    playRustle(620 + state.pickedIndices.length * 40);
+    renderDrawSlots();
+    syncRiverPickedState();
+  }
+
+  function bindStep4() {
+    const wrap = document.getElementById('card-river-wrap');
+    wrap.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        wrap.scrollLeft += e.deltaY * 1.1;
+      }
+    }, { passive: false });
+
+    document.getElementById('btn-scroll-left').addEventListener('click', () => wrap.scrollBy({ left: -320, behavior: 'smooth' }));
+    document.getElementById('btn-scroll-right').addEventListener('click', () => wrap.scrollBy({ left: 320, behavior: 'smooth' }));
+
+    document.getElementById('btn-clear-picks').addEventListener('click', () => {
+      state.pickedIndices = [];
+      playRustle(360);
+      renderDrawSlots();
+      syncRiverPickedState();
+    });
+
+    document.getElementById('btn-to-flip').addEventListener('click', () => {
+      state.flippedSet = new Set();
+      renderFlipStage();
+      goToStep(5);
+      playChime(587, 0.4);
+    });
+  }
+
+  // ==================== STEP 5 亲手翻牌 ====================
+  function renderFlipStage() {
+    const positions = getActivePositions();
+    const sp = getSpreadMeta();
+    const board = document.getElementById('flip-board');
+    board.innerHTML = '';
+    board.className = 'flip-board';
+    if (sp.id === 'grid9') board.classList.add('grid3', 'compact');
+    else if (positions.length >= 5) board.classList.add('compact');
+
+    positions.forEach((pos, idx) => {
+      const deckIdx = state.pickedIndices[idx];
+      const drawn = state.deck[deckIdx];
+      const card = drawn.card;
+      const isRev = drawn.reversed;
+
+      const col = document.createElement('div');
+      col.className = 'flip-slot-col';
+      col.innerHTML = `
+        <div class="flip-pos-label">${escapeHtml(pos.title)}</div>
+        <div class="flip-scene" role="button" tabindex="0" aria-label="翻开 ${escapeHtml(pos.title)}">
+          <div class="flip-card-inner">
+            <div class="flip-face flip-back tarot-back-pattern">
+              <span class="flip-back-badge">#${String(deckIdx + 1).padStart(2, '0')}</span>
+            </div>
+            <div class="flip-face flip-front">
+              <div class="card-front-top">
+                <span class="card-numeral">${escapeHtml(card.numeral)}</span>
+                <span class="orient-pill ${isRev ? 'reversed' : 'upright'}">${isRev ? '逆位' : '正位'}</span>
+              </div>
+              <div class="card-art-frame ${isRev ? 'is-reversed' : ''}">
+                ${getCardSVG(card)}
+              </div>
+              <div class="card-cn-name">${escapeHtml(card.name)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const scene = col.querySelector('.flip-scene');
+      const flipAction = () => {
+        if (state.flippedSet.has(idx)) return;
+        state.flippedSet.add(idx);
+        scene.classList.add('flipped');
+        playChime(500 + (idx % 6) * 55, 0.5);
+        updateFlipProgress();
+      };
+      scene.addEventListener('click', flipAction);
+      scene.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          flipAction();
+        }
+      });
+      board.appendChild(col);
+    });
+
+    updateFlipProgress();
+  }
+
+  function updateFlipProgress() {
+    const total = getActivePositions().length;
+    const flipped = state.flippedSet.size;
+    const btn = document.getElementById('btn-to-reading');
+    const txt = document.getElementById('btn-to-reading-text');
+    if (flipped < total) {
+      btn.disabled = true;
+      txt.textContent = `还剩 ${total - flipped} 张未翻开`;
+    } else {
+      btn.disabled = false;
+      txt.textContent = '查看完整解读';
+    }
+  }
+
+  function bindStep5() {
+    document.getElementById('btn-to-reading').addEventListener('click', () => {
+      renderReadingStage();
+      goToStep(6);
+      playChime(660, 0.6);
+    });
+  }
+
+  // ==================== STEP 6 组合联动与场景解读 ====================
+  function buildCombinations(drawnList, positions) {
+    const combos = [];
+    const n = drawnList.length;
+    if (n <= 1) return combos;
+
+    // 1. 雷诺曼专属：相邻两张牌主谓组合
+    if (state.deckId === 'lenormand') {
+      const pairs = Math.min(n - 1, 4);
+      for (let i = 0; i < pairs; i++) {
+        const a = drawnList[i].card;
+        const b = drawnList[i + 1].card;
+        combos.push(`【${a.name} + ${b.name}】${a.comboWord} 联动 ${b.comboWord}：把「${a.upright.keywords[0]}」直接推向「${b.upright.keywords[0]}」。`);
+      }
+      const keyCard = drawnList.find((d) => d.card.id === 'len-33');
+      if (keyCard) {
+        combos.push(`【关键解锁信号】牌阵中出现「钥匙」，说明此事已有明确破局抓手，重点盯紧与它相邻的牌位。`);
+      }
+      if (state.spreadId === 'grid9') {
+        const center = drawnList[4].card;
+        combos.push(`【九宫中核】中心牌落在「${center.name}（${center.comboWord}）」，全盘 9 张牌都围绕这一核心主题展开。`);
+      }
+      return combos;
+    }
+
+    // 2. 二选一 / 五牌抉择矩阵对比
+    if (state.spreadId === 'choice3') {
+      const optA = drawnList[1], optB = drawnList[2];
+      const sA = optA.reversed ? optA.card.reversed : optA.card.upright;
+      const sB = optB.reversed ? optB.card.reversed : optB.card.upright;
+      combos.push(`【两条路对比】${positions[1].title}偏「${sA.keywords[0]}（${optA.card.element}）」，${positions[2].title}偏「${sB.keywords[0]}（${optB.card.element}）」——看你眼下更想要哪种状态。`);
+    } else if (state.spreadId === 'choice5') {
+      const aPro = drawnList[1], aCon = drawnList[2], bPro = drawnList[3], bCon = drawnList[4];
+      const lA = state.optionA || '方案 A', lB = state.optionB || '方案 B';
+      combos.push(`【${lA} 收益 vs 代价】亮点在「${aPro.card.name}」，隐性成本在「${aCon.card.name}」。`);
+      combos.push(`【${lB} 收益 vs 代价】亮点在「${bPro.card.name}」，隐性成本在「${bCon.card.name}」。`);
+    } else if (state.spreadId === 'celtic10') {
+      combos.push(`【核心十字张力】「${drawnList[0].card.name}」遇上交叉阻力「${drawnList[1].card.name}」，深层根源在「${drawnList[2].card.name}」，最终收束于「${drawnList[9].card.name}」。`);
+    } else if (state.spreadId === 'grid9') {
+      combos.push(`【九宫主轴】中心核心「${drawnList[4].card.name}」承接左侧「${drawnList[3].card.name}」，向右推演出「${drawnList[5].card.name}」。`);
+    }
+
+    // 3. 元素化学反应组合（通用）
+    const elems = new Set(drawnList.map((d) => d.card.element));
+    if (elems.has('火') && elems.has('风')) {
+      combos.push(`【火风共振】行动力与清晰思辨同场，适合想清楚后立刻快节奏推进。`);
+    }
+    if (elems.has('水') && elems.has('土')) {
+      combos.push(`【水土滋养】感性体察与务实落地兼备，适合慢工细活、用好体验赢信任。`);
+    }
+    if (elems.has('火') && elems.has('水')) {
+      combos.push(`【火水张力】一方面想加速推进，另一方面在意情绪与氛围，先调顺心态再提速。`);
+    }
+    if (elems.has('风') && elems.has('土')) {
+      combos.push(`【风土校准】逻辑构想正在接受现实条件检验，把方案切小落地最稳妥。`);
+    }
+
+    // 4. 起承转收束联动
+    const first = drawnList[0];
+    const last = drawnList[n - 1];
+    const fKw = (first.reversed ? first.card.reversed : first.card.upright).keywords[0];
+    const lKw = (last.reversed ? last.card.reversed : last.card.upright).keywords[0];
+    combos.push(`【起止脉络】从「${first.card.name}（${fKw}）」起步，一路收束到「${last.card.name}（${lKw}）」。`);
+
+    return combos;
+  }
+
+  function buildSynthesis(drawnList, positions) {
+    const elems = { '火': 0, '水': 0, '风': 0, '土': 0 };
+    let majorCount = 0;
+    let revCount = 0;
+    drawnList.forEach(({ card, reversed }) => {
+      elems[card.element] = (elems[card.element] || 0) + 1;
+      if (card.arcana === 'major') majorCount += 1;
+      if (reversed) revCount += 1;
+    });
+
+    const elemDesc = {
+      '火': '行动力与突破欲',
+      '水': '情绪联结与感受',
+      '风': '逻辑思辨与沟通',
+      '土': '现实资源与落地'
+    };
+    const topElem = Object.entries(elems).sort((a, b) => b[1] - a[1])[0][0];
+    const sc = getScenarioMeta();
+    const first = drawnList[0];
+    const last = drawnList[drawnList.length - 1];
+    const fSide = first.reversed ? first.card.reversed : first.card.upright;
+    const lSide = last.reversed ? last.card.reversed : last.card.upright;
+
+    let headline = '';
+    if (drawnList.length === 1) {
+      headline = `围绕「${sc.name}」，「${first.card.name}（${first.reversed ? '逆位' : '正位'}）」给出核心信号：盯紧「${fSide.keywords[0]}」，先处理眼下最直接的一步。`;
+    } else if (state.spreadId === 'choice3' || state.spreadId === 'choice5') {
+      const lA = state.optionA || '方案 A';
+      const lB = state.optionB || '方案 B';
+      const cA = drawnList[1];
+      const cB = state.spreadId === 'choice5' ? drawnList[3] : drawnList[2];
+      const kA = (cA.reversed ? cA.card.reversed : cA.card.upright).keywords[0];
+      const kB = (cB.reversed ? cB.card.reversed : cB.card.upright).keywords[0];
+      headline = `站在「${first.card.name}」的立足点上看：「${lA}」重在「${kA}」，「${lB}」重在「${kB}」，选与你现阶段最匹配的那一边即可。`;
+    } else {
+      headline = `关于「${sc.name}」，整组牌以${topElem}元素主导（${elemDesc[topElem]}）：当下核心是「${fSide.keywords[0]}」，调整节奏后终将汇向「${last.card.name}（${last.reversed ? '逆位' : '正位'}）」所代表的「${lSide.keywords[0]}」。`;
+    }
+
+    const narrative = `本次「${getDeckMeta().name} × ${getSpreadMeta().name}」共翻开 ${drawnList.length} 张牌，整体能量最偏向${topElem}元素（${elemDesc[topElem]}）。`;
+
+    // 提炼最多 3 条最关键行动建议
+    const pickForAdvice = drawnList.length <= 3
+      ? drawnList.map((d, i) => ({ d, pos: positions[i] }))
+      : [
+          { d: drawnList[0], pos: positions[0] },
+          { d: drawnList[Math.floor(drawnList.length / 2)], pos: positions[Math.floor(drawnList.length / 2)] },
+          { d: drawnList[drawnList.length - 1], pos: positions[drawnList.length - 1] }
+        ];
+
+    const actions = pickForAdvice.map(({ d, pos }) => {
+      const side = d.reversed ? d.card.reversed : d.card.upright;
+      return `${pos.title}（${d.card.name}）：${side.advice}`;
+    });
+
+    let arcanaNote = '';
+    if (state.deckId === 'lenormand') {
+      arcanaNote = `雷诺曼以具体现实事件与相邻双牌组合为核心，重在看清近期发生顺序。`;
+    } else if (majorCount === drawnList.length) {
+      arcanaNote = `全大阿卡纳格局，代表此事处于分量很重的阶段节点。`;
+    } else if (majorCount > 0) {
+      arcanaNote = `含 ${majorCount} 张大阿卡纳，既有大方向主题也有可微调的日常抓手。`;
+    } else {
+      arcanaNote = `全小阿卡纳格局，主动权完全在你日常的具体动作与节奏里。`;
+    }
+    if (revCount > 0) arcanaNote += ` 逆位 ${revCount} 张，提醒先疏通内在卡点。`;
+
+    return { elems, headline, narrative, actions, arcanaNote };
+  }
+
+  function renderReadingStage() {
+    const positions = getActivePositions();
+    const drawnList = state.pickedIndices.map((idx) => ({
+      deckPos: idx + 1,
+      ...state.deck[idx]
+    }));
+
+    document.getElementById('reading-question-echo').textContent = state.question;
+    const deckMeta = getDeckMeta();
+    const sp = getSpreadMeta();
+    const sc = getScenarioMeta();
+    const pickText = drawnList.map((d) => `#${String(d.deckPos).padStart(2, '0')}`).join(' ');
+    document.getElementById('trace-bar').textContent =
+      `${deckMeta.name} · ${sc.name} · ${sp.name} · 洗 ${state.shuffleCount} 次 · 切 ${state.cutIndex} · 选 ${pickText}`;
+
+    const synth = buildSynthesis(drawnList, positions);
+    document.getElementById('summary-callout').innerHTML =
+      `<p class="summary-text">${escapeHtml(synth.headline)}</p>`;
+
+    // 组合联动面板
+    const combos = buildCombinations(drawnList, positions);
+    const comboPanel = document.getElementById('combo-panel');
+    if (combos.length > 0) {
+      comboPanel.classList.remove('hidden');
+      document.getElementById('combo-list').innerHTML = combos.map((c) => `<li>${escapeHtml(c)}</li>`).join('');
+    } else {
+      comboPanel.classList.add('hidden');
+    }
+
+    // 逐牌详细解读（精简无冗余小字）
+    const cardsBox = document.getElementById('reading-cards');
+    cardsBox.innerHTML = drawnList.map((item, i) => {
+      const pos = positions[i];
+      const card = item.card;
+      const isRev = item.reversed;
+      const side = isRev ? card.reversed : card.upright;
+      const meaning = getScenarioMeaning(card, isRev, state.scenarioId, state.deckId);
+
+      return `
+        <article class="reading-card-item">
+          <div class="rc-head">
+            <div>
+              <div class="rc-pos">${escapeHtml(pos.title)}</div>
+              <div class="rc-title-row">
+                <h3 class="rc-title">${escapeHtml(card.name)}</h3>
+                <span class="orient-pill ${isRev ? 'reversed' : 'upright'}">${isRev ? '逆位' : '正位'}</span>
+              </div>
+            </div>
+            <div class="rc-mini-emblem ${isRev ? 'is-reversed' : ''}">${getCardSVG(card)}</div>
+          </div>
+          <p class="rc-meaning">${escapeHtml(meaning)}</p>
+          <p class="rc-advice">${escapeHtml(side.advice)}</p>
+        </article>
+      `;
+    }).join('');
+
+    // 元素能量条
+    const total = drawnList.length;
+    const elemMeta = [
+      { key: '火', label: '火 · 行动' },
+      { key: '水', label: '水 · 情感' },
+      { key: '风', label: '风 · 思维' },
+      { key: '土', label: '土 · 现实' }
+    ];
+    document.getElementById('element-bars').innerHTML = elemMeta.map(({ key, label }) => {
+      const val = synth.elems[key] || 0;
+      const pct = Math.round((val / total) * 100);
+      return `
+        <div class="elem-row">
+          <span>${label}</span>
+          <div class="elem-track"><div class="elem-fill" style="width:${pct}%"></div></div>
+          <span>${val}</span>
+        </div>
+      `;
+    }).join('');
+    document.getElementById('arcana-note').textContent = synth.arcanaNote;
+    document.getElementById('synthesis-narrative').textContent = synth.narrative;
+    document.getElementById('action-list').innerHTML = synth.actions.map((a) => `<li>${escapeHtml(a)}</li>`).join('');
+  }
+
+  function buildCopyText() {
+    const positions = getActivePositions();
+    const deckMeta = getDeckMeta();
+    const sp = getSpreadMeta();
+    const sc = getScenarioMeta();
+    const lines = [
+      `【我亲手抽的牌阵，请结合我的情况深聊解读】`,
+      `场景：${sc.name} ｜ 问题：${state.question}`,
+      `牌组：${deckMeta.name} ｜ 牌阵：${sp.name}（洗牌 ${state.shuffleCount} 次 · 第 ${state.cutIndex} 张切牌）`
+    ];
+    if (sp.hasChoices && (state.optionA || state.optionB)) {
+      lines.push(`方案 A：${state.optionA || '未填'} ｜ 方案 B：${state.optionB || '未填'}`);
+    }
+    lines.push('翻出的牌面：');
+    state.pickedIndices.forEach((deckIdx, i) => {
+      const { card, reversed } = state.deck[deckIdx];
+      lines.push(`- ${positions[i].title}：${card.name}（${reversed ? '逆位' : '正位'}，暗牌 #${String(deckIdx + 1).padStart(2, '0')}）`);
+    });
+    return lines.join('\n');
+  }
+
+  // ==================== 弹窗 1：全集图鉴 ====================
+  function openCompendiumModal() {
+    state.compDeckId = state.deckId;
+    state.compSuit = 'all';
+    state.compQuery = '';
+    document.getElementById('comp-search').value = '';
+    renderCompendium();
+    document.getElementById('modal-compendium').classList.remove('hidden');
+  }
+
+  function renderCompendium() {
+    // 牌组 Tab
+    document.getElementById('comp-deck-tabs').innerHTML = SYS.decks.map((d) => `
+      <button type="button" class="pill-tab${d.id === state.compDeckId ? ' active' : ''}" data-cdeck="${d.id}">
+        ${escapeHtml(d.short)}（${d.count}）
+      </button>
+    `).join('');
+
+    // 花色筛选
+    const suits = state.compDeckId === 'lenormand'
+      ? [{ id: 'all', label: '全部 36 张' }]
+      : state.compDeckId === 'major'
+        ? [{ id: 'all', label: '全部 22 张大阿卡纳' }]
+        : [
+            { id: 'all', label: '全部' },
+            { id: 'major', label: '大阿卡纳' },
+            { id: 'wands', label: '权杖' },
+            { id: 'cups', label: '圣杯' },
+            { id: 'swords', label: '宝剑' },
+            { id: 'pentacles', label: '星币' }
+          ];
+    if (!suits.some((s) => s.id === state.compSuit)) state.compSuit = 'all';
+
+    document.getElementById('comp-suit-tabs').innerHTML = suits.map((s) => `
+      <button type="button" class="pill-tab${s.id === state.compSuit ? ' active' : ''}" data-csuit="${s.id}">
+        ${s.label}
+      </button>
+    `).join('');
+
+    const cards = getDeckCards(state.compDeckId).filter((c) => {
+      if (state.compSuit !== 'all' && c.suit !== state.compSuit) return false;
+      if (state.compQuery) {
+        const q = state.compQuery.toLowerCase();
+        const hay = `${c.name} ${c.enName} ${c.archetype} ${c.upright.keywords.join(' ')} ${c.reversed.keywords.join(' ')}`.toLowerCase();
+        return hay.includes(q);
+      }
+      return true;
+    });
+
+    if (!cards.some((c) => c.id === state.compSelectedId)) {
+      state.compSelectedId = cards[0] ? cards[0].id : null;
+    }
+
+    document.getElementById('comp-grid').innerHTML = cards.map((c) => `
+      <button type="button" class="comp-item${c.id === state.compSelectedId ? ' active' : ''}" data-cid="${c.id}">
+        ${getCardSVG(c)}
+        <span class="comp-item-name">${escapeHtml(c.name)}</span>
+      </button>
+    `).join('');
+
+    const selected = cards.find((c) => c.id === state.compSelectedId);
+    const detail = document.getElementById('comp-detail');
+    if (!selected) {
+      detail.innerHTML = `<p class="cd-text">没有匹配的牌面</p>`;
+      return;
+    }
+
+    detail.innerHTML = `
+      <div class="cd-header">
+        <div class="cd-svg">${getCardSVG(selected)}</div>
+        <div>
+          <h4 class="cd-title">${escapeHtml(selected.name)}</h4>
+          <div class="cd-meta">${escapeHtml(selected.numeral)} · ${escapeHtml(selected.element)}元素 · ${escapeHtml(selected.archetype)}</div>
+        </div>
+      </div>
+
+      <div class="cd-section">
+        <div class="cd-label">正位核心 · ${escapeHtml(selected.upright.keywords.join(' / '))}</div>
+        <p class="cd-text">${escapeHtml(selected.upright.meaning)}</p>
+      </div>
+
+      <div class="cd-section">
+        <div class="cd-label">逆位核心 · ${escapeHtml(selected.reversed.keywords.join(' / '))}</div>
+        <p class="cd-text">${escapeHtml(selected.reversed.meaning)}</p>
+      </div>
+
+      <div class="cd-section">
+        <div class="cd-label">六大场景不同意义</div>
+        <div class="cd-domain-list">
+          ${SYS.scenarios.map((sc) => `
+            <div class="cd-domain-row"><strong>${escapeHtml(sc.name)}：</strong>${escapeHtml(getScenarioBrief(selected, sc.id))}</div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  // ==================== 弹窗 2：占卜与牌阵说明 ====================
+  function openGuideModal(tab = 'decks') {
+    state.guideTab = tab;
+    renderGuideModal();
+    document.getElementById('modal-guide').classList.remove('hidden');
+  }
+
+  function renderGuideModal() {
+    document.querySelectorAll('#guide-tabs .pill-tab').forEach((t) => {
+      t.classList.toggle('active', t.dataset.gtab === state.guideTab);
+    });
+    const box = document.getElementById('guide-content');
+
+    if (state.guideTab === 'decks') {
+      box.innerHTML = SYS.decks.map((d) => `
+        <div class="guide-card">
+          <div class="guide-card-head">
+            <span class="guide-card-title">${escapeHtml(d.name)}</span>
+            <span class="guide-card-tag">${d.count} 张 · ${escapeHtml(d.style)}</span>
+          </div>
+          <p class="g-dim">渊源：${escapeHtml(d.origin)}</p>
+          <p><strong>适用问题：</strong>${escapeHtml(d.bestFor)}</p>
+          <p><strong>体系特征：</strong>${escapeHtml(d.lensNote)}</p>
+          <p><strong>读牌心法：</strong>${escapeHtml(d.readingTip)}</p>
+        </div>
+      `).join('');
+    } else if (state.guideTab === 'spreads') {
+      box.innerHTML = SYS.spreads.map((sp) => `
+        <div class="guide-card">
+          <div class="guide-card-head">
+            <span class="guide-card-title">${escapeHtml(sp.name)}</span>
+            <span class="guide-card-tag">${sp.isCustom ? '1–10 张自由组合' : `${sp.count} 张`}</span>
+          </div>
+          <p>${escapeHtml(sp.guide)}</p>
+          <p class="g-dim">适合：${escapeHtml(sp.bestFor)}</p>
+          ${sp.positions.length ? `<div class="guide-pos-tags">${sp.positions.map((p) => `<span>${escapeHtml(p.title)}</span>`).join('')}</div>` : ''}
+        </div>
+      `).join('');
+    } else {
+      box.innerHTML = SYS.ritualGuide.map((sec) => `
+        <div class="guide-card">
+          <div class="guide-card-head">
+            <span class="guide-card-title">${escapeHtml(sec.title)}</span>
+          </div>
+          <ul>${sec.items.map((it) => `<li>${escapeHtml(it)}</li>`).join('')}</ul>
+        </div>
+      `).join('');
+    }
+  }
+
+  function bindGlobalAndModals() {
+    document.getElementById('btn-copy-result').addEventListener('click', async () => {
+      const text = buildCopyText();
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      showToast('已复制牌面，直接发回聊天即可深聊');
+      playChime(620, 0.32);
+    });
+
+    const restartAll = () => {
+      initFreshDeck();
+      renderStep1();
+      goToStep(1);
+      playRustle(480);
+    };
+    document.getElementById('btn-play-again').addEventListener('click', restartAll);
+    document.getElementById('btn-restart-top').addEventListener('click', restartAll);
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('btn-sound').textContent = state.soundEnabled ? '♪' : '✕';
+      if (state.soundEnabled) playChime(528, 0.25);
+    });
+
+    // 打开弹窗
+    document.getElementById('btn-open-compendium').addEventListener('click', openCompendiumModal);
+    document.getElementById('btn-open-guide').addEventListener('click', () => openGuideModal('decks'));
+
+    // 关闭弹窗
+    document.querySelectorAll('[data-close]').forEach((el) => {
+      el.addEventListener('click', () => {
+        document.getElementById(el.dataset.close).classList.add('hidden');
+      });
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.getElementById('modal-compendium').classList.add('hidden');
+        document.getElementById('modal-guide').classList.add('hidden');
+      }
+    });
+
+    // 全集交互
+    document.getElementById('comp-deck-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.pill-tab');
+      if (!btn) return;
+      state.compDeckId = btn.dataset.cdeck;
+      state.compSuit = 'all';
+      renderCompendium();
+    });
+    document.getElementById('comp-suit-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.pill-tab');
+      if (!btn) return;
+      state.compSuit = btn.dataset.csuit;
+      renderCompendium();
+    });
+    document.getElementById('comp-search').addEventListener('input', (e) => {
+      state.compQuery = e.target.value.trim();
+      renderCompendium();
+    });
+    document.getElementById('comp-grid').addEventListener('click', (e) => {
+      const item = e.target.closest('.comp-item');
+      if (!item) return;
+      state.compSelectedId = item.dataset.cid;
+      renderCompendium();
+    });
+
+    // 说明 Tab 切换
+    document.getElementById('guide-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.pill-tab');
+      if (!btn) return;
+      state.guideTab = btn.dataset.gtab;
+      renderGuideModal();
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initStarfield();
+    renderStep1();
+    initFreshDeck();
+    bindStep1();
+    bindStep2();
+    bindStep3();
+    bindStep4();
+    bindStep5();
+    bindGlobalAndModals();
+  });
+})();
+
+  </script>
+</body>
+</html>
